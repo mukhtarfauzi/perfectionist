@@ -45,7 +45,14 @@ class RemindTest(unittest.TestCase):
         self.assertIsNone(self.run_hook("lib/other.py"))
 
     def test_editing_the_doc_itself_is_silent(self):
-        self.assertIsNone(self.run_hook("docs/features/checkout.md"))
+        # The doc's own paths cover docs/**, so only the guard in remind.py keeps this silent.
+        root = make_repo(self, {
+            "docs/features/README.md": README_STANDARD,
+            "docs/features/checkout.md": FEATURE_DOC.replace("  - src/**", "  - src/**\n  - docs/**"),
+            "docs/changes/x/proposal.md": "# x\n",
+        })
+        self.assertIsNone(self.run_hook("docs/features/checkout.md", root=root))
+        self.assertIsNone(self.run_hook("docs/changes/x/proposal.md", root=root))
 
     def test_project_not_set_up_is_silent(self):
         other = make_repo(self, {"docs/features/README.md": "# Features\n", "src/pay.py": ""})
