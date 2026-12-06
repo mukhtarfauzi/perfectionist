@@ -7,7 +7,7 @@ disable-model-invocation: true
 # perfectionist-setup
 
 Sets up `docs/features/` for living feature docs. Ask one question per message and wait for the
-answer. Never move, rename or rewrite an existing document.
+answer. Never move, rename or rewrite an existing document, and never delete text. The only existing files setup edits are `docs/features/README.md` (adding keys and markers), the project's `CLAUDE.md` or `AGENTS.md` (after the user agrees), and `.gitignore`.
 
 ## 1. Already set up?
 
@@ -49,9 +49,7 @@ language: en
 <!-- perfectionist-index:end -->
 ```
 
-If the README already exists, add the frontmatter and the markers and keep its text. For `project`,
-ask whether to move the project's contract text below the index or to link to where it lives, then
-do that.
+Use the user's answers for `perfectionist:` and `language:`. If the README already exists, merge those two keys into its existing frontmatter block (or add the block if it has none), add the markers under the title, and keep all its text. For `project`, ask where the project's contract lives and add one line below the index markers naming it, such as `Contract: see docs/features/CONTRACT.md` or `Contract: the sections below`. Do not move the contract.
 
 ## 5. Propose the CLAUDE.md block
 

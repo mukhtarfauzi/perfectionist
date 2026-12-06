@@ -17,7 +17,7 @@ Read the frontmatter of `docs/features/README.md` at the repository root.
 |---|---|
 | No file, or no `perfectionist:` key | Stop: this skill does not apply. Do not create these files. Setup is `/perfectionist-setup`, which only the user runs. |
 | `perfectionist: standard` | Follow this file and [references/feature-doc.md](references/feature-doc.md). |
-| `perfectionist: project` | The project's own contract, below the index in that README, wins where it differs from the feature-doc format. Routing, cite-or-delete and the archive procedure still apply. |
+| `perfectionist: project` | The project's own contract wins (the README names where it lives, on a `Contract:` line below the index; read it there) where it differs from the feature-doc format. Routing, cite-or-delete and the archive procedure still apply. |
 
 Write feature docs and proposals in the README's `language:`. Frontmatter keys and values, section
 numbers and History lines stay in English, because the check script reads them.
@@ -53,7 +53,7 @@ Otherwise it is **small**.
 - **Large:** write `docs/changes/<name>/proposal.md` from
   [references/proposal.md](references/proposal.md). `<name>` is short kebab-case naming the change,
   such as `add-guest-checkout`. Its plan goes to `docs/changes/<name>/plan.md`. If the change needs
-  approval, the proposal is the first commit on the change's branch, and a draft PR is opened then.
+  approval, the proposal is the first commit on the change's branch. Ask the user before pushing it or opening a draft PR.
 
 Never set a proposal's `status: approved` yourself. The person who approves it does.
 

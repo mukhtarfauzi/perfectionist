@@ -230,8 +230,7 @@ features: [checkout, auth]     # affected docs; a new feature is written "name (
   already contain that content.
 - **Who sets the status:** `approved` is set by the person who approves the proposal, never by the
   agent.
-- **A change that needs approval:** the proposal is the first commit on the feature branch, and a
-  draft PR is opened then.
+- **A change that needs approval:** the proposal is the first commit on the feature branch, and the agent asks the user before pushing it or opening a draft PR.
 
 ### Large or small: the routing rule
 
@@ -280,7 +279,7 @@ the feature branch **before** merge, so `main` never holds new code with an old 
       (`project`) or adopt ours (`standard`).
    2. **Language:** the default is the language of the existing docs, or `en` if the project has none.
 4. **Write `docs/features/README.md`:** the frontmatter and the index markers. For a `project` format,
-   the project's contract goes below the index (moved or linked, the user chooses).
+   a `Contract:` line below the index names where the project's contract lives; setup links it and never moves it.
 5. **Propose a block for the project's CLAUDE.md** (or AGENTS.md, whichever the project uses).
    Show it and wait for OK.
 

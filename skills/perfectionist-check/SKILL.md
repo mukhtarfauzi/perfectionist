@@ -1,9 +1,11 @@
 ---
 name: perfectionist-check
-description: Check the feature docs in docs/features/ against the code they cite, and regenerate the feature index. Use after editing feature docs, when archiving a change, or when asked to check perfectionist docs.
+description: Check the feature docs in docs/features/ against the code they cite, and regenerate the feature index, in a repository set up with perfectionist (docs/features/README.md has a `perfectionist:` key). Use there after editing feature docs, when archiving a change, or when asked to check perfectionist docs.
 ---
 
 # perfectionist-check
+
+Run it only in a repository set up with perfectionist: `docs/features/README.md` has a `perfectionist:` key in its frontmatter. Anywhere else, do not run it; setup is `/perfectionist-setup`, which only the user runs.
 
 Run from the repository root:
 
