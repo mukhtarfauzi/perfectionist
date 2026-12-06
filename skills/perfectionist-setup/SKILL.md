@@ -1,0 +1,99 @@
+---
+name: perfectionist-setup
+description: Set up a repository for perfectionist living feature docs. Run once per project.
+disable-model-invocation: true
+---
+
+# perfectionist-setup
+
+Sets up `docs/features/` for living feature docs. Ask one question per message and wait for the
+answer. Never move, rename or rewrite an existing document.
+
+## 1. Already set up?
+
+If `docs/features/README.md` has a `perfectionist:` key in its frontmatter, report the format, the
+language and the number of feature docs, then stop.
+
+## 2. Look for existing formats
+
+Check for each of these and report what you find, with file counts:
+
+| Found | Means |
+|---|---|
+| `docs/features/` without the key | an existing feature-doc contract |
+| `openspec/` | OpenSpec specs and changes |
+| `docs/superpowers/specs/` or `docs/superpowers/plans/` | superpowers designs and plans |
+| `specs/NNN-*/` | spec-kit features |
+| `docs/adr/` | architecture decision records |
+
+## 3. Ask
+
+1. **Format**, only if step 2 found something: keep the project's own format (`project`) or adopt
+   perfectionist's (`standard`)? One line on each: `project` keeps their contract and adds routing,
+   cite-or-delete and archive on top; `standard` uses perfectionist's 8-section format, and existing
+   docs stay as they are until someone migrates them. With nothing found, use `standard` without
+   asking.
+2. **Language** of feature docs and proposals. Offer the language most existing docs are written in,
+   or `en` if there are none.
+
+## 4. Write `docs/features/README.md`
+
+```markdown
+---
+perfectionist: standard
+language: en
+---
+# Features
+
+<!-- perfectionist-index:start -->
+<!-- perfectionist-index:end -->
+```
+
+If the README already exists, add the frontmatter and the markers and keep its text. For `project`,
+ask whether to move the project's contract text below the index or to link to where it lives, then
+do that.
+
+## 5. Propose the CLAUDE.md block
+
+Use the file the project already has, `CLAUDE.md` or `AGENTS.md`; if neither exists, `CLAUDE.md`.
+Show this block, and add it only after the user agrees:
+
+```markdown
+## Feature docs (perfectionist)
+- Feature docs live in `docs/features/`; follow the `perfectionist` skill for format, routing and archive.
+- Large changes go through `docs/changes/<name>/` (proposal.md, plan.md); plans for small changes go to `.claude/plans/`.
+- Workflow skills from other plugins write their designs and plans to those locations, not to their own default paths.
+```
+
+## 6. Ignore personal plans
+
+Add `.claude/plans/` to `.gitignore` unless an existing line already covers it.
+
+## 7. Offer a CI step
+
+Ask whether to add one. If yes:
+
+1. Copy `scripts/check.py` from the perfectionist-check skill directory (the sibling of this
+   skill's directory) to `.github/scripts/perfectionist_check.py`. Tell the user the version it
+   prints with `--version`, so they know which version they copied.
+2. Add this step to the project's existing CI workflow, after checkout. If there is none, create
+   `.github/workflows/feature-docs.yml`:
+
+```yaml
+name: feature-docs
+on: [push, pull_request]
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 .github/scripts/perfectionist_check.py --root .
+```
+
+## 8. Build the index
+
+Run the check with `--fix-index` (see the perfectionist-check skill) and show its output.
+Warnings are fine at this point. Errors in existing docs are reported, not fixed: with `standard`
+chosen over an existing format, old docs fail until they are migrated, which is a separate task.
+
+Finish by listing the files you created or changed. Do not commit unless the user asks.
