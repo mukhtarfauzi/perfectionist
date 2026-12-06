@@ -350,6 +350,31 @@ def change_warnings(root: str) -> list:
     return warnings
 
 
+# --- index ---
+
+def render_index(features: list) -> str:
+    rows = ["| Feature | Doc | Status | Code |", "|---|---|---|---|"]
+    for row in sorted(features, key=lambda r: r["feature"].lower()):
+        cells = [row["feature"], row["doc"], row["status"], ", ".join(row["paths"])]
+        rows.append("| " + " | ".join(c.replace("|", "\\|") for c in cells) + " |")
+    return "\n".join(rows)
+
+
+def apply_index(readme: str, table: str) -> str:
+    """Put table between the index markers; insert the markers under the title when missing."""
+    block = f"{INDEX_START}\n{table}\n{INDEX_END}"
+    start, end = readme.find(INDEX_START), readme.find(INDEX_END)
+    if start != -1 and end > start:
+        return readme[:start] + block + readme[end + len(INDEX_END):]
+    lines = readme.split("\n")
+    _, body_start = parse_frontmatter(readme)
+    at = next((i + 1 for i in range(body_start, len(lines)) if lines[i].startswith("# ")), body_start)
+    tail = lines[at:]
+    if tail and tail[0].strip():
+        tail = [""] + tail
+    return "\n".join(lines[:at] + ["", block] + tail)
+
+
 def run_checks(root: str, config: dict, fix_index: bool = False) -> Report:
     report = Report()
     fmt = config["perfectionist"]
@@ -358,6 +383,17 @@ def run_checks(root: str, config: dict, fix_index: bool = False) -> Report:
             check_feature_doc(root, f"{FEATURES_DIR}/{name}", fmt, report)
     report.warnings.extend(glob_warnings(report.features, list_files(root)))
     report.warnings.extend(change_warnings(root))
+    readme_path = os.path.join(root, README)
+    with open(readme_path, encoding="utf-8") as fh:
+        readme = fh.read()
+    updated = apply_index(readme, render_index(report.features))
+    if updated != readme:
+        if fix_index:
+            with open(readme_path, "w", encoding="utf-8") as fh:
+                fh.write(updated)
+            report.notes.append(f"{README}: index updated")
+        else:
+            report.warnings.append(f"{README} → index is out of date; run with --fix-index")
     return report
 
 
