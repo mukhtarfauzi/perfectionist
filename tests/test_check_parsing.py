@@ -31,6 +31,18 @@ class FrontmatterTest(unittest.TestCase):
         })
         self.assertEqual(text.split("\n")[body_start], "# Checkout")
 
+    def test_hash_inside_double_quoted_value_is_kept(self):
+        meta, _ = check.parse_frontmatter('---\nfeature: "Issue #12 tracker"\n---\n')
+        self.assertEqual(meta, {"feature": "Issue #12 tracker"})
+
+    def test_hash_inside_single_quoted_list_item_is_kept(self):
+        meta, _ = check.parse_frontmatter("---\npaths:\n  - 'a #b/**'\n---\n")
+        self.assertEqual(meta, {"paths": ["a #b/**"]})
+
+    def test_unquoted_trailing_comment_is_stripped(self):
+        meta, _ = check.parse_frontmatter("---\nstatus: done   # note\nfeature: Fix #42\n---\n")
+        self.assertEqual(meta, {"status": "done", "feature": "Fix"})
+
     def test_unclosed_block(self):
         with self.assertRaises(check.FrontmatterError):
             check.parse_frontmatter("---\nfeature: x\n")

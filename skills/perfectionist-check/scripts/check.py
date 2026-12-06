@@ -45,6 +45,27 @@ def _scalar(value: str) -> str:
     return value
 
 
+def _strip_comment(raw: str) -> str:
+    """Drop a trailing ' #' comment unless the '#' sits inside a quoted span.
+
+    A quote opens a span only at the start of a value (after ':', '-', '[' or ','),
+    so an apostrophe inside a plain scalar such as "don't" does not hide a comment.
+    """
+    quote = None
+    previous = ""
+    for i, char in enumerate(raw):
+        if quote:
+            if char == quote:
+                quote = None
+        elif char in "'\"" and previous in ("", ":", "-", "[", ","):
+            quote = char
+        elif char == "#" and i > 0 and raw[i - 1].isspace():
+            return raw[:i]
+        if not char.isspace():
+            previous = char
+    return raw
+
+
 def parse_frontmatter(text: str) -> tuple[Optional[dict], int]:
     """Return (data, body_start); body_start is the 0-based index of the first body line.
 
@@ -59,7 +80,7 @@ def parse_frontmatter(text: str) -> tuple[Optional[dict], int]:
     data: dict = {}
     key = None
     for number, raw in enumerate(lines[1:end], start=2):
-        line = re.sub(r"\s+#.*$", "", raw).rstrip()
+        line = _strip_comment(raw).rstrip()
         stripped = line.lstrip()
         if not stripped or stripped.startswith("#"):
             continue
