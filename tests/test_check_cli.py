@@ -1,6 +1,7 @@
+import shutil
 import unittest
 
-from helpers import FEATURE_DOC, README_STANDARD, make_repo, run_check
+from helpers import FEATURE_DOC, README_STANDARD, git, git_init, make_repo, run_check
 
 
 def repo(testcase, doc=FEATURE_DOC, readme=README_STANDARD, extra=None):
@@ -66,6 +67,30 @@ class FeatureDocTest(unittest.TestCase):
         )
         self.assertNotIn("missing section", proc.stdout)
         self.assertNotIn("frontmatter", proc.stdout)
+
+
+class WarningTest(unittest.TestCase):
+    def test_unmatched_glob_warns_and_passes(self):
+        proc = run_check(repo(self, doc=FEATURE_DOC.replace("  - src/**", "  - lib/**")))
+        self.assertEqual(proc.returncode, 0, proc.stdout)
+        self.assertIn("warning: docs/features/checkout.md → paths: lib/** matches no file", proc.stdout)
+
+    @unittest.skipUnless(shutil.which("git"), "needs git")
+    def test_change_folder_on_default_branch_warns(self):
+        root = repo(self, extra={"docs/changes/add-x/proposal.md": "# Add x\n"})
+        git_init(root)
+        proc = run_check(root)
+        self.assertEqual(proc.returncode, 0, proc.stdout)
+        self.assertIn(
+            "warning: docs/changes/add-x/ is on the default branch 'main' (0 days old)", proc.stdout
+        )
+
+    @unittest.skipUnless(shutil.which("git"), "needs git")
+    def test_change_folder_on_its_own_branch_is_quiet(self):
+        root = repo(self, extra={"docs/changes/add-x/proposal.md": "# Add x\n"})
+        git_init(root)
+        git(root, "switch", "-c", "add-x")
+        self.assertNotIn("docs/changes", run_check(root).stdout)
 
 
 if __name__ == "__main__":

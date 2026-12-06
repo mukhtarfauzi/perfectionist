@@ -279,12 +279,85 @@ def check_feature_doc(root: str, rel_doc: str, fmt: str, report: Report) -> None
         })
 
 
+# --- repository files and git ---
+
+def _git(root: str, *args: str) -> Optional[str]:
+    try:
+        proc = subprocess.run(["git", "-C", root, *args], capture_output=True, text=True, timeout=30)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return proc.stdout.strip() if proc.returncode == 0 else None
+
+
+def list_files(root: str) -> list:
+    """Repository files as root-relative POSIX paths; honours .gitignore in a git repository."""
+    if os.path.exists(os.path.join(root, ".git")):
+        out = _git(root, "ls-files", "--cached", "--others", "--exclude-standard", "-z")
+        if out is not None:
+            return sorted(p for p in out.split("\0") if p)
+    files = []
+    for dirpath, dirnames, filenames in os.walk(root):
+        dirnames[:] = [d for d in dirnames if d != ".git"]
+        rel = os.path.relpath(dirpath, root).replace(os.sep, "/")
+        for name in filenames:
+            files.append(name if rel == "." else f"{rel}/{name}")
+    return sorted(files)
+
+
+def glob_warnings(features: list, files: list) -> list:
+    warnings = []
+    for row in features:
+        for pattern in row["paths"]:
+            regex = glob_to_regex(pattern)
+            if not any(regex.match(f) for f in files):
+                warnings.append(
+                    f"{row['rel']} → paths: {pattern} matches no file; the feature may be unbuilt"
+                )
+    return warnings
+
+
+def default_branch(root: str) -> Optional[str]:
+    head = _git(root, "symbolic-ref", "--quiet", "--short", "refs/remotes/origin/HEAD")
+    if head and "/" in head:
+        return head.split("/", 1)[1]
+    for name in ("main", "master"):
+        if _git(root, "rev-parse", "--verify", "--quiet", f"refs/heads/{name}") is not None:
+            return name
+    return None
+
+
+def change_warnings(root: str) -> list:
+    changes = os.path.join(root, CHANGES_DIR)
+    if not os.path.isdir(changes) or not os.path.exists(os.path.join(root, ".git")):
+        return []
+    branch = _git(root, "rev-parse", "--abbrev-ref", "HEAD")
+    if not branch or branch != default_branch(root):
+        return []
+    warnings = []
+    for name in sorted(os.listdir(changes)):
+        folder = os.path.join(changes, name)
+        if not os.path.isdir(folder):
+            continue
+        rel = f"{CHANGES_DIR}/{name}"
+        added = _git(root, "log", "--diff-filter=A", "--format=%ct", "--", rel) or ""
+        stamps = [int(s) for s in added.split()]
+        since = min(stamps) if stamps else os.path.getmtime(folder)
+        days = int((time.time() - since) // 86400)
+        warnings.append(
+            f"{rel}/ is on the default branch '{branch}' ({days} days old); "
+            "archive it, or keep it on its change branch"
+        )
+    return warnings
+
+
 def run_checks(root: str, config: dict, fix_index: bool = False) -> Report:
     report = Report()
     fmt = config["perfectionist"]
     for name in sorted(os.listdir(os.path.join(root, FEATURES_DIR))):
         if name.endswith(".md") and name != "README.md":
             check_feature_doc(root, f"{FEATURES_DIR}/{name}", fmt, report)
+    report.warnings.extend(glob_warnings(report.features, list_files(root)))
+    report.warnings.extend(change_warnings(root))
     return report
 
 
