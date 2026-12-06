@@ -202,3 +202,120 @@ def citation_errors(root: str, rel_doc: str, lines: list, start: int) -> list:
             if reason:
                 errors.append(f"{rel_doc}:{number} → {token} → {reason}")
     return errors
+
+
+# --- feature docs, config, CLI ---
+
+SECTION = re.compile(r"^##\s+(\d+)\.")
+
+
+class Report:
+    def __init__(self) -> None:
+        self.errors: list = []
+        self.warnings: list = []
+        self.notes: list = []
+        self.features: list = []
+
+
+def as_list(value) -> list:
+    if value is None:
+        return []
+    return value if isinstance(value, list) else [value]
+
+
+def load_config(root: str) -> dict:
+    path = os.path.join(root, README)
+    if not os.path.isfile(path):
+        raise ConfigError(f"{README} not found; run perfectionist-setup first")
+    with open(path, encoding="utf-8", errors="replace") as fh:
+        try:
+            meta, _ = parse_frontmatter(fh.read())
+        except FrontmatterError as exc:
+            raise ConfigError(f"{README}: {exc}") from exc
+    if not meta or "perfectionist" not in meta:
+        raise ConfigError(f"{README} has no 'perfectionist:' key; run perfectionist-setup first")
+    if meta["perfectionist"] not in FORMATS:
+        raise ConfigError(f"{README}: perfectionist must be one of {', '.join(FORMATS)}")
+    return meta
+
+
+def check_feature_doc(root: str, rel_doc: str, fmt: str, report: Report) -> None:
+    with open(os.path.join(root, rel_doc), encoding="utf-8", errors="replace") as fh:
+        text = fh.read()
+    lines = text.split("\n")
+    try:
+        meta, body_start = parse_frontmatter(text)
+    except FrontmatterError as exc:
+        report.errors.append(f"{rel_doc} → invalid frontmatter → {exc}")
+        return
+    if fmt == "standard":
+        if meta is None:
+            report.errors.append(f"{rel_doc} → missing frontmatter (feature, status, paths)")
+        else:
+            if not isinstance(meta.get("feature"), str) or not meta["feature"]:
+                report.errors.append(f"{rel_doc} → frontmatter 'feature' must be the feature's name")
+            if meta.get("status") not in STATUSES:
+                report.errors.append(
+                    f"{rel_doc} → status '{meta.get('status')}' is not one of {', '.join(STATUSES)}"
+                )
+        found = set()
+        for _, line in body_lines(lines, body_start):
+            match = SECTION.match(line)
+            if match:
+                found.add(int(match.group(1)))
+        missing = [n for n in REQUIRED_SECTIONS if n not in found]
+        if missing:
+            report.errors.append(
+                f"{rel_doc} → missing section(s) " + ", ".join(f"§{n}" for n in missing)
+            )
+    report.errors.extend(citation_errors(root, rel_doc, lines, body_start))
+    if meta and isinstance(meta.get("feature"), str) and meta["feature"]:
+        report.features.append({
+            "rel": rel_doc,
+            "feature": meta["feature"],
+            "doc": os.path.basename(rel_doc),
+            "status": str(meta.get("status", "")),
+            "paths": as_list(meta.get("paths")),
+        })
+
+
+def run_checks(root: str, config: dict, fix_index: bool = False) -> Report:
+    report = Report()
+    fmt = config["perfectionist"]
+    for name in sorted(os.listdir(os.path.join(root, FEATURES_DIR))):
+        if name.endswith(".md") and name != "README.md":
+            check_feature_doc(root, f"{FEATURES_DIR}/{name}", fmt, report)
+    return report
+
+
+def main(argv: Optional[list] = None) -> int:
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(errors="backslashreplace")
+    parser = argparse.ArgumentParser(prog="check.py", description="Check perfectionist feature docs.")
+    parser.add_argument("--root", default=".", help="repository root (default: current directory)")
+    parser.add_argument("--fix-index", action="store_true",
+                        help="rewrite the index in docs/features/README.md")
+    parser.add_argument("--version", action="version", version=__version__)
+    args = parser.parse_args(argv)
+    root = os.path.realpath(args.root)
+    if not os.path.isdir(root):
+        print(f"check.py: no such directory: {args.root}", file=sys.stderr)
+        return 2
+    try:
+        config = load_config(root)
+    except ConfigError as exc:
+        print(f"check.py: {exc}", file=sys.stderr)
+        return 2
+    report = run_checks(root, config, fix_index=args.fix_index)
+    for line in report.errors:
+        print(f"error: {line}")
+    for line in report.warnings:
+        print(f"warning: {line}")
+    for line in report.notes:
+        print(line)
+    print(f"{len(report.errors)} error(s), {len(report.warnings)} warning(s)")
+    return 1 if report.errors else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
