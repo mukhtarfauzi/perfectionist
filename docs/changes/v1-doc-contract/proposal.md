@@ -105,6 +105,12 @@ pragmatist enforces the suite at two levels:
 
 A skill the user types explicitly is left alone.
 
+**Enforcement follows the stages.** A skill is denied only once its perfectionist replacement has
+shipped: `brainstorming` with sub-project 2, `writing-plans` with 3, `executing-plans` and
+`subagent-driven-development` with 4, `finishing-a-development-branch` with 5. Denying a skill with no
+replacement would leave no workflow. Until then the CLAUDE.md rule routes those skills' output into
+perfectionist's locations instead; superpowers lets a user preference override its default paths.
+
 ## Sub-project 1: document contract
 
 ### Files in a project
@@ -179,9 +185,14 @@ paths:                         # code this feature owns; feeds the reminder hook
 **Rules:**
 
 - **Cite or delete.**
-  - **What counts as a citation:** a backticked token that contains `/` or ends in `:<line>` or
-    `:<start>-<end>`, has no spaces, and does not start with `/` or contain `://`.
-  - **What it must point to:** a file under the repository root, and the line or range must exist.
+  - **What counts as a citation:** a backticked token, outside code fences, that
+    - has no spaces, does not start with `/`, has no `://`, and contains none of
+      `* ? < > { } [ ] $ |`, so globs and placeholders are not citations;
+    - contains `/` or ends in `:<line>` or `:<start>-<end>`;
+    - looks like a repository path: its first segment exists under the root, or it contains `/`
+      and ends in a file extension. This keeps `owner/repo`, branch names and `host:port` out.
+  - **What it must point to:** a file or directory under the repository root. With a line or range,
+    a file whose lines exist.
   - **If the path stops resolving,** the claim is wrong. Fix it or delete it.
 - **Checkboxes only in section 3.** Everything else is present-tense prose.
 - **Absorb, don't strike.** A section-3 item leaves by moving into sections 2/4/5/8 as behaviour the
@@ -275,12 +286,16 @@ the feature branch **before** merge, so `main` never holds new code with an old 
 
    ```markdown
    ## Feature docs (perfectionist)
-   - Feature docs live in `docs/features/`; follow the `perfectionist` skill for format and routing.
-   - Use the perfectionist stages (think, plan, build, finish), not other workflow skills.
-   - Large changes go through `docs/changes/<name>/`; plans for small changes go to `.claude/plans/`.
+   - Feature docs live in `docs/features/`; follow the `perfectionist` skill for format, routing and archive.
+   - Large changes go through `docs/changes/<name>/` (proposal.md, plan.md); plans for small changes go to `.claude/plans/`.
+   - Workflow skills from other plugins write their designs and plans to those locations, not to their own default paths.
    ```
+
+   Each stage sub-project adds a line naming its stage when it ships.
 6. **Add `.claude/plans/` to `.gitignore`.**
-7. **Offer a CI step** that runs the check script.
+7. **Offer a CI step** that runs the check script. Setup copies `check.py` into
+   `.github/scripts/perfectionist_check.py` and reports its version, so CI runs offline and the
+   script is reviewable in the project.
 8. **Run `perfectionist-check`** once to build the index.
 
 Setup never rewrites or moves existing documents. Migrating old docs is a separate future task.
@@ -300,8 +315,13 @@ Setup never rewrites or moves existing documents. Migrating old docs is a separa
 | Frontmatter is invalid, or `status` has an unknown value | **error** |
 | A glob in `paths:` matches no file | **warning**: the feature may be unbuilt |
 | `docs/changes/<name>/` exists on the default branch | **warning**, with its age in days |
+| The index is out of date | **warning**; rewritten with `--fix-index` |
 | The index markers are missing | inserted under the README title, with `--fix-index` |
 
+- Only feature documents (`docs/features/*.md`, not the README) are checked. Proposals cite code
+  that does not exist yet.
+- Under `project`, frontmatter is optional and sections and status are not checked; citations and
+  `paths:` globs are.
 - Citations inside code fences are not checked.
 - **Globs in `paths:`** are relative to the repository root. `*` matches within one path segment, and
   `**` matches any number of segments.
@@ -326,7 +346,8 @@ The rename from claude-harness to pragmatist happens separately, before this wor
   `"source": {"source": "github", "repo": "mukhtarfauzi/perfectionist"}`.
 - **`plugin.json`:** `"dependencies": ["perfectionist"]`.
 - **`guard.py`:** a `Skill` branch implementing the enforcement described under *Coexistence with
-  superpowers*. It is active only when the project's README has a `perfectionist:` key.
+  superpowers*. It is active only when the project's README has a `perfectionist:` key, and denies
+  only skills whose replacement has shipped: none in v1.
 - **`/pragmatist:setup-project`:** offers `/perfectionist-setup` as its last step.
 
 ## Decisions
