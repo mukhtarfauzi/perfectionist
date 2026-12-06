@@ -380,8 +380,24 @@ These need verification during sub-project 1, against the Claude Code version in
    Verified on Claude Code 2.1.322: a live `claude -p` Edit of a file matched by a feature doc made the model quote the hook's reminder word for word.
 4. **`npx skills add`** installs a skill's `scripts/` folder alongside its `SKILL.md`, so the check
    script reaches agents outside Claude Code.
+   Verified with `skills` (npx, 2026-12-07): `npx skills add <this repo> --all --copy -y` in a
+   throwaway project (project scope, no `-g`) installed all three skills into `.agents/skills/` and
+   `.claude/skills/`, and `perfectionist-check/scripts/check.py` and `perfectionist/references/`
+   came with them, identical to the source (`diff -r` clean). The README needs no extra install note.
 5. **`claude plugin eval`** fits behaviour tests for skills. If it doesn't, the fallback is scripted
    `claude -p` runs against fixture repos.
+   Verified on Claude Code 2.1.322: it fits. A case is a directory under `evals/` with `prompt.md`,
+   `case.yaml` (`context.scaffold_script` builds the fixture repository, run with `--scaffold`) and
+   `graders/*.md`. The `regex` grader reads a written file (`target: {source: file, path: ...}`),
+   `file_exists` and `tool_used` cover the rest, so no model judge is needed. The four scenarios are
+   ported to `evals/` and all pass; `tests/behaviour/run.py` is removed. Run them with
+   `claude plugin eval . --scaffold --allow-tools Write Edit "Bash(python3:*)" --runs 1 --ablation none --no-publish --trust-plugin`.
+   Caveats: each run is isolated, so the user's own `CLAUDE.md`, skills and hooks do not load (a
+   cleaner test than `claude -p`); `file_exists` sees only files created during the run, so
+   untouched files are graded by content instead; reports publish to claude.ai unless `--no-publish`.
+   One scenario premise changed: "guest checkout" is the skill's own example of a change to an
+   existing feature (`features: [checkout, auth]`), so it correctly gets no `## Draft feature doc`;
+   the large-change scenario now asks for a separate new feature (wishlists).
 
 ## Testing
 

@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: setup-existing
+description: Setup where docs/features/ already exists without our key asks keep-or-adopt first.
+context:
+  scaffold_script: scaffold.sh
