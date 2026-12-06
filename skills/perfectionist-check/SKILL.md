@@ -1,0 +1,48 @@
+---
+name: perfectionist-check
+description: Check the feature docs in docs/features/ against the code they cite, and regenerate the feature index. Use after editing feature docs, when archiving a change, or when asked to check perfectionist docs.
+---
+
+# perfectionist-check
+
+Run from the repository root:
+
+```bash
+python3 <this skill's directory>/scripts/check.py --root . --fix-index
+```
+
+Without `--fix-index` it changes nothing, which is what CI wants. It needs Python 3.9+ and nothing
+else. `--version` prints its version.
+
+## Reading the output
+
+One line per problem, starting `error:` or `warning:`, then a count. Exit code `0` means clean or
+warnings only, `1` means errors, `2` means the project is not set up or the arguments are wrong.
+
+| Message | Fix |
+|---|---|
+| `<doc>:<line> → <token> → no such file` | The cited code moved or is gone. Find where the behaviour lives now and cite that. If it no longer exists, delete the statement. Never delete the citation and keep the claim. |
+| `… → line N is past the end` | Re-read the file and cite the lines that hold the behaviour now. |
+| `… → invalid line range` | Write the range low-high, such as `:40-58`. |
+| `… → points outside the repository` | Cite a path inside the repository, or delete the statement. |
+| `… → is a directory, so it has no lines` | Cite a file for a line reference, or drop the line number. |
+| `missing section(s) §n` | Add the heading (`## n. …`). An empty §3, or "None." under §7, is fine. |
+| `status '…' is not one of …` | Use proposed, in-progress, done or retired. |
+| `invalid frontmatter` / `missing frontmatter` | Fix the block between the `---` lines: `key: value`, lists as `[a, b]` or `- item` lines. |
+| `docs/features/README.md: index markers are broken` (exit 2) | Restore both index markers in order, or delete both; the next `--fix-index` run inserts them under the title. |
+| `paths: <glob> matches no file` (warning) | Expected while a feature is unbuilt. Otherwise the code moved: update `paths:`. |
+| `docs/changes/<name>/ is on the default branch` (warning) | A change was merged without being archived. Run the archive procedure in the perfectionist skill. |
+| `index is out of date` (warning) | Run again with `--fix-index` and commit the README. |
+
+The check never edits a feature doc. With `--fix-index` it rewrites only the text between the index
+markers in `docs/features/README.md`, adding the markers under the title if they are missing.
+
+## What counts as a citation
+
+A backticked token outside code fences, when all of these hold:
+- no spaces; does not start with `/`; no `://`; none of `* ? < > { } [ ] $ |`;
+- contains `/`, or ends in `:<line>` or `:<start>-<end>`;
+- its first path segment exists in the repository, or it contains `/` and ends in a file extension.
+
+Only `docs/features/*.md` are checked, not the README and not proposals. Under
+`perfectionist: project`, sections and status are not checked; citations and `paths:` are.
