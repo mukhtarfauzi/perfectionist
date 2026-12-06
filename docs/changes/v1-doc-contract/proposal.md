@@ -378,6 +378,7 @@ These need verification during sub-project 1, against the Claude Code version in
 2. **A PreToolUse matcher on `Skill`** can deny model invocation of a skill, and a skill the user types
    bypasses that hook.
 3. **PostToolUse hooks** can return `additionalContext` that the model sees.
+   Verified on Claude Code 2.1.322: a live `claude -p` Edit of a file matched by a feature doc made the model quote the hook's reminder word for word.
 4. **`npx skills add`** installs a skill's `scripts/` folder alongside its `SKILL.md`, so the check
    script reaches agents outside Claude Code.
 5. **`claude plugin eval`** fits behaviour tests for skills. If it doesn't, the fallback is scripted

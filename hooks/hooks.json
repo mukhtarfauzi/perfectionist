@@ -1,0 +1,13 @@
+{
+  "description": "perfectionist: remind which feature doc covers a file Claude just edited.",
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|MultiEdit|Write",
+        "hooks": [
+          { "type": "command", "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/remind.py\"" }
+        ]
+      }
+    ]
+  }
+}
