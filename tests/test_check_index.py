@@ -51,5 +51,25 @@ class IndexTest(unittest.TestCase):
         self.assertTrue(self.read().endswith("\n\nIntro text.\n"))
 
 
+    def test_lone_start_marker_is_a_config_error_and_nothing_is_rewritten(self):
+        broken = README_STANDARD + "<!-- perfectionist-index:start -->\nold\n"
+        with open(self.readme, "w", encoding="utf-8") as fh:
+            fh.write(broken)
+        proc = run_check(self.root, "--fix-index")
+        self.assertEqual(proc.returncode, 2)
+        self.assertIn("index markers are broken", proc.stderr)
+        self.assertEqual(self.read(), broken)
+
+    def test_end_marker_before_start_marker_is_a_config_error(self):
+        broken = (README_STANDARD + "<!-- perfectionist-index:end -->\n"
+                  "<!-- perfectionist-index:start -->\n")
+        with open(self.readme, "w", encoding="utf-8") as fh:
+            fh.write(broken)
+        proc = run_check(self.root, "--fix-index")
+        self.assertEqual(proc.returncode, 2)
+        self.assertIn("index markers are broken", proc.stderr)
+        self.assertEqual(self.read(), broken)
+
+
 if __name__ == "__main__":
     unittest.main()

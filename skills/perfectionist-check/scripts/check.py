@@ -228,14 +228,21 @@ def load_config(root: str) -> dict:
     if not os.path.isfile(path):
         raise ConfigError(f"{README} not found; run perfectionist-setup first")
     with open(path, encoding="utf-8", errors="replace") as fh:
-        try:
-            meta, _ = parse_frontmatter(fh.read())
-        except FrontmatterError as exc:
-            raise ConfigError(f"{README}: {exc}") from exc
+        text = fh.read()
+    try:
+        meta, _ = parse_frontmatter(text)
+    except FrontmatterError as exc:
+        raise ConfigError(f"{README}: {exc}") from exc
     if not meta or "perfectionist" not in meta:
         raise ConfigError(f"{README} has no 'perfectionist:' key; run perfectionist-setup first")
     if meta["perfectionist"] not in FORMATS:
         raise ConfigError(f"{README}: perfectionist must be one of {', '.join(FORMATS)}")
+    start, end = text.find(INDEX_START), text.find(INDEX_END)
+    if (start == -1) != (end == -1) or (start != -1 and end < start):
+        raise ConfigError(
+            f"{README}: index markers are broken; keep both {INDEX_START} and {INDEX_END} "
+            "in that order, or delete both"
+        )
     return meta
 
 
