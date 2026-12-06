@@ -1,6 +1,6 @@
 ---
 change: v1-doc-contract
-status: draft
+status: approved
 features: [doc-contract (new)]
 ---
 # perfectionist v1: the living-spec workflow and its document contract
