@@ -120,3 +120,85 @@ def glob_to_regex(pattern: str) -> "re.Pattern[str]":
         )
         out.append(seg if last else seg + "/")
     return re.compile("^" + "".join(out) + "$")
+
+
+# --- markdown scanning and citations ---
+
+INLINE_CODE = re.compile(r"(?<!`)`([^`\n]+)`(?!`)")
+LINE_SUFFIX = re.compile(r"^(?P<path>.+?)(?::(?P<start>\d+)(?:-(?P<end>\d+))?)?$")
+NOT_A_PATH = set("*?<>{}[]$|")
+EXTENSION = re.compile(r"\.[A-Za-z][A-Za-z0-9]*$")
+
+
+def body_lines(lines: list, start: int) -> Iterator[tuple[int, str]]:
+    """Yield (1-based line number, line) for lines from start on, outside fenced code blocks."""
+    fence = None
+    for index in range(start, len(lines)):
+        line = lines[index]
+        marker = line.lstrip()[:3]
+        if marker in ("```", "~~~"):
+            if fence is None:
+                fence = marker
+            elif marker == fence:
+                fence = None
+            continue
+        if fence is None:
+            yield index + 1, line
+
+
+def parse_citation(token: str, root: str) -> Optional[tuple[str, Optional[int], Optional[int]]]:
+    """Return (path, start, end) when token is a citation, else None.
+
+    A citation has no spaces, does not start with "/", has no "://" and none of NOT_A_PATH;
+    contains "/" or ends in ":<line>" or ":<start>-<end>"; and looks like a repository path:
+    its first segment exists under root, or it contains "/" and ends in a file extension.
+    """
+    if not token or any(c.isspace() for c in token) or any(c in NOT_A_PATH for c in token):
+        return None
+    if token.startswith("/") or "://" in token:
+        return None
+    match = LINE_SUFFIX.match(token)
+    path = match.group("path")
+    start = int(match.group("start")) if match.group("start") else None
+    end = int(match.group("end")) if match.group("end") else start
+    if "/" not in path and start is None:
+        return None
+    first = path.split("/")[0]
+    if not (os.path.exists(os.path.join(root, first)) or ("/" in path and EXTENSION.search(path))):
+        return None
+    return path, start, end
+
+
+def check_citation(root: str, path: str, start: Optional[int], end: Optional[int]) -> Optional[str]:
+    """Return why the citation is broken, or None when it resolves."""
+    real_root = os.path.realpath(root)
+    target = os.path.realpath(os.path.join(root, path))
+    if target != real_root and not target.startswith(real_root + os.sep):
+        return "points outside the repository"
+    if not os.path.exists(target):
+        return "no such file"
+    if start is None:
+        return None
+    if os.path.isdir(target):
+        return "is a directory, so it has no lines"
+    if start < 1 or end < start:
+        return f"invalid line range {start}-{end}"
+    with open(target, encoding="utf-8", errors="replace") as fh:
+        count = len(fh.read().splitlines())
+    if end > count:
+        return f"line {end} is past the end ({count} line{'' if count == 1 else 's'})"
+    return None
+
+
+def citation_errors(root: str, rel_doc: str, lines: list, start: int) -> list:
+    errors = []
+    for number, line in body_lines(lines, start):
+        for match in INLINE_CODE.finditer(line):
+            token = match.group(1).strip()
+            cited = parse_citation(token, root)
+            if cited is None:
+                continue
+            reason = check_citation(root, *cited)
+            if reason:
+                errors.append(f"{rel_doc}:{number} → {token} → {reason}")
+    return errors
