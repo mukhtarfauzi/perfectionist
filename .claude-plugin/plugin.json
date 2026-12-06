@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
+  "name": "perfectionist",
+  "version": "0.1.0",
+  "description": "Living per-feature documentation: one doc per feature, corrected in place, cited against the code, with proposals for large changes.",
+  "author": {
+    "name": "Mukhtar Fauzi",
+    "url": "https://github.com/mukhtarfauzi"
+  },
+  "homepage": "https://github.com/mukhtarfauzi/perfectionist",
+  "repository": "https://github.com/mukhtarfauzi/perfectionist",
+  "license": "MIT",
+  "keywords": ["documentation", "specs", "feature-docs", "workflow"]
+}

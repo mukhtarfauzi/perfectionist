@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-marketplace.json",
+  "name": "perfectionist",
+  "description": "perfectionist: living per-feature documentation for coding agents.",
+  "owner": {
+    "name": "Mukhtar Fauzi",
+    "url": "https://github.com/mukhtarfauzi"
+  },
+  "plugins": [
+    {
+      "name": "perfectionist",
+      "source": "./",
+      "description": "Living per-feature documentation: one doc per feature, corrected in place, cited against the code.",
+      "category": "productivity"
+    }
+  ]
+}
