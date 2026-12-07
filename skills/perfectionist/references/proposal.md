@@ -4,7 +4,7 @@
 ---
 change: add-guest-checkout
 status: draft                  # draft · approved · in-progress
-approved-by: Ann Lee in chat, 2026-12-07   # added on approval; see the perfectionist skill
+approved-by: Ann Lee in chat, 2026-12-07   # only once approved, never while draft; see the perfectionist skill
 features: [checkout, auth]     # docs this change affects; a new feature is written "name (new)"
 ---
 # Guest checkout

@@ -1,6 +1,6 @@
 ---
 name: perfectionist-check
-description: Check the feature docs in docs/features/ against the code they cite, and regenerate the feature index, in a repository set up with perfectionist (docs/features/README.md has a `perfectionist:` key). Use there after editing feature docs, when archiving a change, or when asked to check perfectionist docs.
+description: Check the feature docs in docs/features/ against the code they cite, and regenerate the feature index, in a repository set up with perfectionist (docs/features/README.md has a `perfectionist:` key). Use there after editing feature docs, when archiving a change, or when asked to check perfectionist docs. Does not apply in any other repository.
 ---
 
 # perfectionist-check

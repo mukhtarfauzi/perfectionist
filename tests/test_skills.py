@@ -46,6 +46,7 @@ class SkillContractTest(unittest.TestCase):
                 continue
             with self.subTest(skill=skill):
                 self.assertIn(SCOPE, meta.get("description", ""))
+                self.assertTrue(meta.get("description", "").endswith(NOT_ELSEWHERE), skill)
 
     def test_core_skill_routes_to_the_stages(self):
         with open(os.path.join(SKILLS_DIR, "perfectionist", "SKILL.md"), encoding="utf-8") as fh:

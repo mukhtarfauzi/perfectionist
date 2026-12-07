@@ -16,8 +16,9 @@ otherwise stop, this skill does not apply.
 
 ## 2. Read the files, never the conversation
 
-- **Large:** `docs/changes/<name>/proposal.md`. If its status is not `approved`, stop and ask for
-  approval (the `perfectionist` skill's approval rule). Read every feature doc its `features:` names.
+- **Large:** `docs/changes/<name>/proposal.md`. If its status is not `approved` or `in-progress`,
+  stop and ask for approval (the `perfectionist` skill's approval rule). Read every feature doc its
+  `features:` names.
 - **Small:** the feature doc and the unchecked §3 items to build.
 - The project's `CLAUDE.md` or `AGENTS.md`, and the code the plan will touch.
 
