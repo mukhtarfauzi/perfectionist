@@ -124,5 +124,63 @@ class CitationErrorsTest(unittest.TestCase):
         )
 
 
+class SymbolCitationTest(unittest.TestCase):
+    def setUp(self):
+        self.root = make_repo(self, {
+            "src/pay.py": "RETRIES = 3\n\n\nclass Gateway:\n    def charge(self):\n        pass\n",
+            "docs/guide.md": "# Guide\n\n## Install\n",
+        })
+
+    def errors(self, *lines):
+        return check.citation_errors(self.root, "docs/features/x.md", list(lines), 0)
+
+    def test_symbol_present_resolves(self):
+        self.assertEqual(self.errors("`src/pay.py#RETRIES`", "`src/pay.py#Gateway.charge`"), [])
+
+    def test_symbol_gone_is_an_error(self):
+        self.assertEqual(
+            self.errors("`src/pay.py#refund`"),
+            ["docs/features/x.md:1 → src/pay.py#refund → no 'refund' in the file"],
+        )
+
+    def test_symbol_is_a_whole_word(self):
+        self.assertEqual(
+            self.errors("`src/pay.py#RETRIE`"),
+            ["docs/features/x.md:1 → src/pay.py#RETRIE → no 'RETRIE' in the file"],
+        )
+
+    def test_every_dotted_part_must_appear(self):
+        self.assertEqual(
+            self.errors("`src/pay.py#Gateway.refund`"),
+            ["docs/features/x.md:1 → src/pay.py#Gateway.refund → no 'refund' in the file"],
+        )
+
+    def test_markdown_heading_word_is_case_insensitive(self):
+        self.assertEqual(self.errors("`docs/guide.md#install`"), [])
+
+    def test_symbol_on_a_missing_file_is_no_such_file(self):
+        self.assertEqual(
+            self.errors("`src/gone.py#pay`"),
+            ["docs/features/x.md:1 → src/gone.py#pay → no such file"],
+        )
+
+    def test_non_identifier_anchor_checks_the_path_only(self):
+        self.assertEqual(self.errors("`docs/guide.md#2-install`"), [])
+        self.assertEqual(
+            self.errors("`docs/gone.md#2-install`"),
+            ["docs/features/x.md:1 → docs/gone.md#2-install → no such file"],
+        )
+
+    def test_symbol_with_line_suffix_is_not_a_citation(self):
+        self.assertEqual(self.errors("`src/gone.py#pay:3`"), [])
+
+
+class DoubleBacktickTest(unittest.TestCase):
+    def test_double_backtick_span_is_never_a_citation(self):
+        root = make_repo(self, {"src/app.py": "a\n"})
+        lines = ["Setup adds ``.github/scripts/check.py`` and ``src/new.py``; `src/app.py` is real."]
+        self.assertEqual(check.citation_errors(root, "docs/features/x.md", lines, 0), [])
+
+
 if __name__ == "__main__":
     unittest.main()

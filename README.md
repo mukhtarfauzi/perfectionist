@@ -3,8 +3,9 @@
 Coding agents write a new document for every discussion, and nothing keeps those documents true.
 perfectionist keeps **one living document per feature** in `docs/features/`. It is corrected in place
 when the code changes, every claim about code cites the file it describes, and a check script fails
-when a citation stops resolving. Large changes are proposed in `docs/changes/<name>/` and merged into
-the feature docs when done.
+when a cited file, line or name is gone. It cannot tell that a line number now points at different
+code, so docs cite `file#name` for code that moves. Large changes are proposed in
+`docs/changes/<name>/` and merged into the feature docs when done.
 
 ## Install
 

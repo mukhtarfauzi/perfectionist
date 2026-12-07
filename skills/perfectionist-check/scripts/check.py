@@ -228,6 +228,7 @@ class RepoIndex:
 
 # --- markdown scanning and citations ---
 
+# Single-backtick spans only: ``double backticks`` render the same and are never a citation.
 INLINE_CODE = re.compile(r"(?<!`)`([^`\n]+)`(?!`)")
 LINE_SUFFIX = re.compile(r"^(?P<path>.+?)(?::(?P<start>\d+)(?:-(?P<end>\d+))?)?$")
 NOT_A_PATH = set("*?<>{}[]$|")
@@ -305,6 +306,39 @@ def check_citation(root: str, path: str, start: Optional[int], end: Optional[int
     return None
 
 
+SYMBOL = re.compile(r"^[A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*$")
+SYMBOL_WITH_LINE = re.compile(r"^[A-Za-z_][\w.]*:\d")
+
+
+def split_symbol(token: str) -> tuple[str, Optional[str], bool]:
+    """Split "path#name" into (path, name, is_citation).
+
+    name is None when the token has no "#", or when what follows it is an anchor rather than a
+    name; then only the path is checked. A name with a line suffix is not a citation.
+    """
+    if "#" not in token:
+        return token, None, True
+    path, after = token.split("#", 1)
+    if SYMBOL.match(after):
+        return path, after, True
+    return path, None, not SYMBOL_WITH_LINE.match(after)
+
+
+def check_symbol(root: str, path: str, name: str) -> Optional[str]:
+    """Return why "path#name" is broken, or None when every dotted part of name is a whole word
+    in the file. Markdown files match case-insensitively, since the name is a heading word."""
+    target = os.path.join(root, path)
+    if os.path.isdir(target):
+        return "is a directory, so it has no names"
+    with open(target, encoding="utf-8", errors="replace") as fh:
+        text = fh.read()
+    flags = re.IGNORECASE if path.lower().endswith((".md", ".markdown")) else 0
+    for part in name.split("."):
+        if not re.search(rf"(?<!\w){re.escape(part)}(?!\w)", text, flags):
+            return f"no '{part}' in the file"
+    return None
+
+
 def citation_errors(root: str, rel_doc: str, lines: list, start: int,
                     index: Optional[RepoIndex] = None) -> list:
     index = index or RepoIndex(root)
@@ -312,10 +346,13 @@ def citation_errors(root: str, rel_doc: str, lines: list, start: int,
     for number, line in body_lines(lines, start):
         for match in INLINE_CODE.finditer(line):
             token = match.group(1).strip()
-            cited = parse_citation(token, root, index)
-            if cited is None:
+            path_token, name, is_citation = split_symbol(token)
+            cited = parse_citation(path_token, root, index) if is_citation else None
+            if cited is None or (name is not None and cited[1] is not None):
                 continue
             reason = check_citation(root, *cited, index)
+            if reason is None and name is not None:
+                reason = check_symbol(root, cited[0], name)
             if reason:
                 errors.append(f"{rel_doc}:{number} → {token} → {reason}")
     return errors
