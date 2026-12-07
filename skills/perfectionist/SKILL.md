@@ -62,7 +62,8 @@ Never set a proposal's `status: approved` yourself. The person who approves it d
 - **Cite or delete.** Every statement about code cites it in backticks, relative to the repository
   root: `path/to/file.ext`, `path/to/file.ext:42`, or `path/to/file.ext:40-58`. If a citation stops
   resolving, the statement is wrong: fix it or delete it. Globs and placeholders (`src/**`, `<name>`)
-  are not citations.
+  are not citations. To mention a path that deliberately does not exist, such as one in a user's
+  project, put it in a fenced code block; the check skips fences.
 - **Checkboxes only in §3.** Everything else is present-tense prose about what the feature does now.
 - **Absorb, don't strike.** When a §3 item is done, remove it from §3 and write the behaviour it
   produced into §2, §4, §5 or §8. Move its reason into §6 if the reason still constrains anything.

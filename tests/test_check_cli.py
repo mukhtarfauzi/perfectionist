@@ -1,7 +1,14 @@
+import contextlib
+import io
+import os
 import shutil
 import unittest
+from unittest import mock
 
-from helpers import FEATURE_DOC, README_STANDARD, git, git_init, make_repo, run_check
+from helpers import (FEATURE_DOC, README_STANDARD, git, git_init, load_check, make_repo,
+                     run_check)
+
+check = load_check()
 
 
 def repo(testcase, doc=FEATURE_DOC, readme=README_STANDARD, extra=None):
@@ -67,6 +74,81 @@ class FeatureDocTest(unittest.TestCase):
         )
         self.assertNotIn("missing section", proc.stdout)
         self.assertNotIn("frontmatter", proc.stdout)
+
+
+class RichFrontmatterTest(unittest.TestCase):
+    RICH = ("author:\n  name: Ann\ndescription: >\n  A long\n  description: with a colon\n"
+            "tags:\n  - a\n  - b\n")
+
+    def test_feature_doc_with_nested_and_block_values_is_checked_normally(self):
+        doc = FEATURE_DOC.replace("---\nfeature:", f"---\n{self.RICH}feature:", 1)
+        proc = run_check(repo(self, doc=doc))
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        # and its citations are still checked
+        proc = run_check(repo(self, doc=doc.replace("src/pay.py:1", "src/gone.py")))
+        self.assertEqual(proc.returncode, 1)
+        self.assertIn("src/gone.py → no such file", proc.stdout)
+
+    def test_readme_with_rich_frontmatter_is_a_valid_config(self):
+        readme = README_STANDARD.replace("language: en\n", f"language: en\n{self.RICH}")
+        proc = run_check(repo(self, readme=readme))
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+
+    def test_project_format_parse_failure_warns_and_still_checks_citations(self):
+        doc = "---\nfeature:\n  name: x\n---\n# Checkout\n\nSee `src/gone.py`.\n"
+        proc = run_check(repo(self, doc=doc, readme=README_STANDARD.replace("standard", "project")))
+        self.assertEqual(proc.returncode, 1, proc.stdout)
+        self.assertIn("warning: docs/features/checkout.md → invalid frontmatter →", proc.stdout)
+        self.assertNotIn("error: docs/features/checkout.md → invalid frontmatter", proc.stdout)
+        self.assertIn("error: docs/features/checkout.md:7 → src/gone.py → no such file", proc.stdout)
+
+    def test_project_format_parse_failure_alone_exits_0(self):
+        doc = "---\nfeature:\n  name: x\n---\n# Checkout\n"
+        proc = run_check(repo(self, doc=doc, readme=README_STANDARD.replace("standard", "project")))
+        self.assertEqual(proc.returncode, 0, proc.stdout)
+
+    def test_standard_format_parse_failure_is_an_error_and_citations_are_still_checked(self):
+        doc = FEATURE_DOC.replace("feature: Checkout", "feature:\n  name: Checkout").replace(
+            "src/pay.py:1", "src/gone.py")
+        proc = run_check(repo(self, doc=doc))
+        self.assertEqual(proc.returncode, 1)
+        self.assertIn("error: docs/features/checkout.md → invalid frontmatter →", proc.stdout)
+        self.assertIn("src/gone.py → no such file", proc.stdout)
+
+
+class CitationFalsePositiveTest(unittest.TestCase):
+    def test_dart_import_uri_is_not_a_citation(self):
+        doc = FEATURE_DOC.replace("`src/pay.py:1`", "`src/pay.py:1` and `package:gvo/app/x.dart`")
+        proc = run_check(repo(self, doc=doc))
+        self.assertEqual(proc.returncode, 0, proc.stdout)
+
+
+class UnexpectedFailureTest(unittest.TestCase):
+    def test_non_utf8_readme_is_not_a_crash_and_survives_fix_index(self):
+        root = repo(self)
+        path = os.path.join(root, "docs", "features", "README.md")
+        with open(path, "ab") as fh:
+            fh.write(b"\nCaf\xe9 notes\n")
+        proc = run_check(root, "--fix-index")
+        self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+        with open(path, "rb") as fh:
+            self.assertIn(b"Caf\xe9 notes", fh.read())
+
+    def test_broken_symlink_in_features_dir_is_a_doc_error(self):
+        root = repo(self)
+        os.symlink("nowhere.md", os.path.join(root, "docs", "features", "dangling.md"))
+        proc = run_check(root)
+        self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
+        self.assertIn("error: docs/features/dangling.md → cannot read → broken symlink", proc.stdout)
+
+    def test_any_other_exception_prints_one_line_and_exits_2(self):
+        root = repo(self)
+        stderr = io.StringIO()
+        with mock.patch.object(check, "run_checks", side_effect=RuntimeError("boom")), \
+                contextlib.redirect_stderr(stderr):
+            code = check.main(["--root", root])
+        self.assertEqual(code, 2)
+        self.assertEqual(stderr.getvalue().strip(), "check.py: unexpected error: RuntimeError: boom")
 
 
 class WarningTest(unittest.TestCase):

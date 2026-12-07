@@ -50,6 +50,22 @@ def load_state(path: str) -> dict:
         return {}
 
 
+def save_state(path: str, state: dict) -> None:
+    """Write state beside path under a random name (mkstemp: O_EXCL, mode 0600), then rename it
+    over path. A symlink planted at path in the shared temp directory is replaced, never followed."""
+    fd, tmp = tempfile.mkstemp(prefix=".perfectionist-remind-", suffix=".tmp", dir=os.path.dirname(path))
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            json.dump(state, fh)
+        os.replace(tmp, path)
+    except BaseException:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+        raise
+
+
 def feature_docs(check, root: str, cache: dict):
     """Yield (doc_rel, feature_name, paths); frontmatter is re-read only when a doc's mtime changes."""
     folder = os.path.join(root, "docs", "features")
@@ -105,8 +121,7 @@ def main() -> None:
                 f"`{rel}` belongs to feature `{name}`; update `{doc}` in this commit "
                 "if behaviour changed."
             )
-    with open(spath, "w", encoding="utf-8") as fh:
-        json.dump({"reminded": sorted(reminded), "cache": cache}, fh)
+    save_state(spath, {"reminded": sorted(reminded), "cache": cache})
     if lines:
         print(json.dumps({"hookSpecificOutput": {
             "hookEventName": "PostToolUse",

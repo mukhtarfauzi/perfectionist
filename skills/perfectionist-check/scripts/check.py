@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import posixpath
 import re
 import subprocess
 import sys
@@ -29,14 +30,26 @@ INDEX_END = "<!-- perfectionist-index:end -->"
 
 
 class FrontmatterError(ValueError):
-    """A frontmatter block exists but is malformed."""
+    """A frontmatter block exists but is malformed.
+
+    body_start is the 0-based index of the first line after the block, or 0 when the block is
+    not closed, so the body can still be scanned for citations.
+    """
+
+    def __init__(self, message: str, body_start: int = 0) -> None:
+        super().__init__(message)
+        self.body_start = body_start
 
 
 class ConfigError(ValueError):
     """The project is not set up, or its config is invalid."""
 
 
-# --- frontmatter: a small YAML subset (scalars, [flow, lists], "- block" lists) ---
+# --- frontmatter: the few keys check.py reads, from a small YAML subset ---
+
+KNOWN_KEYS = ("perfectionist", "language", "feature", "status", "paths")
+BLOCK_SCALAR = re.compile(r"^[|>][+-]?\d*$")
+
 
 def _scalar(value: str) -> str:
     value = value.strip()
@@ -66,6 +79,55 @@ def _strip_comment(raw: str) -> str:
     return raw
 
 
+def _parse_block(lines: list) -> dict:
+    """Parse frontmatter lines. Keys outside KNOWN_KEYS may have any shape and are skipped:
+    their indented lines (nested maps, block-scalar bodies, list items) are ignored."""
+    data: dict = {}
+    key = None
+    for number, raw in enumerate(lines, start=2):
+        line = _strip_comment(raw).rstrip()
+        stripped = line.lstrip()
+        if not stripped or stripped.startswith("#"):
+            continue
+        indented = line[0] in " \t"
+        known = key in KNOWN_KEYS
+        if stripped == "-" or stripped.startswith("- "):
+            if key is None:
+                raise FrontmatterError(f"line {number}: list item without a list key")
+            if not known:
+                continue
+            if not isinstance(data.get(key), list):
+                raise FrontmatterError(f"line {number}: list item under '{key}', which is not a list")
+            data[key].append(_scalar(stripped[1:]))
+            continue
+        if indented:
+            if key is None:
+                raise FrontmatterError(f"line {number}: expected 'key: value'")
+            if known:
+                raise FrontmatterError(f"line {number}: '{key}' must be a plain value or a list")
+            continue
+        match = re.match(r"^([A-Za-z_][\w-]*):(?:\s+(.*))?$", line)
+        if not match:
+            raise FrontmatterError(f"line {number}: expected 'key: value'")
+        key, value = match.group(1), (match.group(2) or "").strip()
+        known = key in KNOWN_KEYS
+        if known and (value.startswith("{") or BLOCK_SCALAR.match(value)):
+            raise FrontmatterError(f"line {number}: '{key}' must be a plain value or a list")
+        if not value or BLOCK_SCALAR.match(value):
+            data[key] = []
+        elif value.startswith("["):
+            if not value.endswith("]"):
+                if known:
+                    raise FrontmatterError(f"line {number}: unclosed list")
+                data[key] = []
+                continue
+            inner = value[1:-1].strip()
+            data[key] = [_scalar(v) for v in inner.split(",")] if inner else []
+        else:
+            data[key] = _scalar(value)
+    return data
+
+
 def parse_frontmatter(text: str) -> tuple[Optional[dict], int]:
     """Return (data, body_start); body_start is the 0-based index of the first body line.
 
@@ -77,37 +139,22 @@ def parse_frontmatter(text: str) -> tuple[Optional[dict], int]:
     end = next((i for i in range(1, len(lines)) if lines[i].strip() == "---"), None)
     if end is None:
         raise FrontmatterError("frontmatter is not closed with ---")
-    data: dict = {}
-    key = None
-    for number, raw in enumerate(lines[1:end], start=2):
-        line = _strip_comment(raw).rstrip()
-        stripped = line.lstrip()
-        if not stripped or stripped.startswith("#"):
-            continue
-        if stripped == "-" or stripped.startswith("- "):
-            if key is None or not isinstance(data.get(key), list):
-                raise FrontmatterError(f"line {number}: list item without a list key")
-            data[key].append(_scalar(stripped[1:]))
-            continue
-        match = re.match(r"^([A-Za-z_][\w-]*):(?:\s+(.*))?$", line)
-        if not match:
-            raise FrontmatterError(f"line {number}: expected 'key: value'")
-        key, value = match.group(1), (match.group(2) or "").strip()
-        if not value:
-            data[key] = []
-        elif value.startswith("["):
-            if not value.endswith("]"):
-                raise FrontmatterError(f"line {number}: unclosed list")
-            inner = value[1:-1].strip()
-            data[key] = [_scalar(v) for v in inner.split(",")] if inner else []
-        else:
-            data[key] = _scalar(value)
-    return data, end + 1
+    try:
+        return _parse_block(lines[1:end]), end + 1
+    except FrontmatterError as exc:
+        exc.body_start = end + 1
+        raise
 
 
-# --- globs: "*" stays within a path segment, "**" spans any number of segments ---
+# --- globs: "*" stays within a path segment, "**" spans any number of segments;
+# a trailing "/" means everything below, and a leading "./" is ignored ---
 
 def glob_to_regex(pattern: str) -> "re.Pattern[str]":
+    pattern = pattern.strip()
+    while pattern.startswith("./"):
+        pattern = pattern[2:]
+    if pattern.endswith("/"):
+        pattern += "**"
     parts = pattern.strip("/").split("/")
     out = []
     for i, part in enumerate(parts):
@@ -120,6 +167,63 @@ def glob_to_regex(pattern: str) -> "re.Pattern[str]":
         )
         out.append(seg if last else seg + "/")
     return re.compile("^" + "".join(out) + "$")
+
+
+# --- repository files and git ---
+
+def _git(root: str, *args: str) -> Optional[str]:
+    try:
+        proc = subprocess.run(["git", "-C", root, *args], capture_output=True, text=True, timeout=30)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return proc.stdout.strip() if proc.returncode == 0 else None
+
+
+def list_files(root: str) -> list:
+    """Repository files as root-relative POSIX paths; honours .gitignore in a git repository."""
+    if os.path.exists(os.path.join(root, ".git")):
+        out = _git(root, "ls-files", "--cached", "--others", "--exclude-standard", "-z")
+        if out is not None:
+            return sorted(p for p in out.split("\0") if p)
+    files = []
+    for dirpath, dirnames, filenames in os.walk(root):
+        dirnames[:] = [d for d in dirnames if d != ".git"]
+        rel = os.path.relpath(dirpath, root).replace(os.sep, "/")
+        for name in filenames:
+            files.append(name if rel == "." else f"{rel}/{name}")
+    return sorted(files)
+
+
+class RepoIndex:
+    """The files a citation may point at: what list_files returns, computed once per run.
+
+    A directory exists when any listed file is under it.
+    """
+
+    def __init__(self, root: str) -> None:
+        self.root = root
+        self.files = list_files(root)
+        self.file_set = set(self.files)
+        self.dirs = set()
+        for rel in self.files:
+            parent = posixpath.dirname(rel)
+            while parent and parent not in self.dirs:
+                self.dirs.add(parent)
+                parent = posixpath.dirname(parent)
+
+    def exists(self, rel: str) -> bool:
+        rel = posixpath.normpath(rel)
+        if rel == ".":
+            return True
+        if rel in self.file_set or rel in self.dirs:
+            return True
+        # A symlinked directory is one entry in the list; what lies behind it is not listed.
+        parts = rel.split("/")
+        for i in range(1, len(parts)):
+            prefix = "/".join(parts[:i])
+            if prefix in self.file_set and os.path.islink(os.path.join(self.root, prefix)):
+                return os.path.exists(os.path.join(self.root, rel))
+        return False
 
 
 # --- markdown scanning and citations ---
@@ -146,13 +250,16 @@ def body_lines(lines: list, start: int) -> Iterator[tuple[int, str]]:
             yield index + 1, line
 
 
-def parse_citation(token: str, root: str) -> Optional[tuple[str, Optional[int], Optional[int]]]:
+def parse_citation(token: str, root: str, index: Optional[RepoIndex] = None
+                   ) -> Optional[tuple[str, Optional[int], Optional[int]]]:
     """Return (path, start, end) when token is a citation, else None.
 
     A citation has no spaces, does not start with "/", has no "://" and none of NOT_A_PATH;
-    contains "/" or ends in ":<line>" or ":<start>-<end>"; and looks like a repository path:
-    its first segment exists under root, or it contains "/" and ends in a file extension.
+    contains "/" or ends in ":<line>" or ":<start>-<end>"; has no ":" left once that suffix is
+    stripped (so a Dart "package:" URI is not one); and looks like a repository path: its first
+    segment exists in the repository, or it contains "/" and ends in a file extension.
     """
+    index = index or RepoIndex(root)
     if not token or any(c.isspace() for c in token) or any(c in NOT_A_PATH for c in token):
         return None
     if token.startswith("/") or "://" in token:
@@ -161,21 +268,29 @@ def parse_citation(token: str, root: str) -> Optional[tuple[str, Optional[int], 
     path = match.group("path")
     start = int(match.group("start")) if match.group("start") else None
     end = int(match.group("end")) if match.group("end") else start
+    if ":" in path:
+        return None
     if "/" not in path and start is None:
         return None
     first = path.split("/")[0]
-    if not (os.path.exists(os.path.join(root, first)) or ("/" in path and EXTENSION.search(path))):
+    if not (index.exists(first) or ("/" in path and EXTENSION.search(path))):
         return None
     return path, start, end
 
 
-def check_citation(root: str, path: str, start: Optional[int], end: Optional[int]) -> Optional[str]:
-    """Return why the citation is broken, or None when it resolves."""
+def check_citation(root: str, path: str, start: Optional[int], end: Optional[int],
+                   index: Optional[RepoIndex] = None) -> Optional[str]:
+    """Return why the citation is broken, or None when it resolves.
+
+    A path resolves when it is among the repository's files (see RepoIndex), so a gitignored
+    or generated file that happens to exist locally is "no such file", as it is in CI.
+    """
+    index = index or RepoIndex(root)
     real_root = os.path.realpath(root)
     target = os.path.realpath(os.path.join(root, path))
     if target != real_root and not target.startswith(real_root + os.sep):
         return "points outside the repository"
-    if not os.path.exists(target):
+    if not index.exists(path) or not os.path.exists(target):
         return "no such file"
     if start is None:
         return None
@@ -190,15 +305,17 @@ def check_citation(root: str, path: str, start: Optional[int], end: Optional[int
     return None
 
 
-def citation_errors(root: str, rel_doc: str, lines: list, start: int) -> list:
+def citation_errors(root: str, rel_doc: str, lines: list, start: int,
+                    index: Optional[RepoIndex] = None) -> list:
+    index = index or RepoIndex(root)
     errors = []
     for number, line in body_lines(lines, start):
         for match in INLINE_CODE.finditer(line):
             token = match.group(1).strip()
-            cited = parse_citation(token, root)
+            cited = parse_citation(token, root, index)
             if cited is None:
                 continue
-            reason = check_citation(root, *cited)
+            reason = check_citation(root, *cited, index)
             if reason:
                 errors.append(f"{rel_doc}:{number} → {token} → {reason}")
     return errors
@@ -246,36 +363,30 @@ def load_config(root: str) -> dict:
     return meta
 
 
-def check_feature_doc(root: str, rel_doc: str, fmt: str, report: Report) -> None:
-    with open(os.path.join(root, rel_doc), encoding="utf-8", errors="replace") as fh:
-        text = fh.read()
+def check_feature_doc(root: str, rel_doc: str, fmt: str, report: Report, index: RepoIndex) -> None:
+    path = os.path.join(root, rel_doc)
+    try:
+        with open(path, encoding="utf-8", errors="replace") as fh:
+            text = fh.read()
+    except OSError as exc:
+        why = "broken symlink" if os.path.islink(path) and not os.path.exists(path) else (
+            exc.strerror or str(exc))
+        report.errors.append(f"{rel_doc} → cannot read → {why}")
+        return
     lines = text.split("\n")
+    meta = None
+    body_start = 0
     try:
         meta, body_start = parse_frontmatter(text)
     except FrontmatterError as exc:
-        report.errors.append(f"{rel_doc} → invalid frontmatter → {exc}")
-        return
-    if fmt == "standard":
-        if meta is None:
-            report.errors.append(f"{rel_doc} → missing frontmatter (feature, status, paths)")
-        else:
-            if not isinstance(meta.get("feature"), str) or not meta["feature"]:
-                report.errors.append(f"{rel_doc} → frontmatter 'feature' must be the feature's name")
-            if meta.get("status") not in STATUSES:
-                report.errors.append(
-                    f"{rel_doc} → status '{meta.get('status')}' is not one of {', '.join(STATUSES)}"
-                )
-        found = set()
-        for _, line in body_lines(lines, body_start):
-            match = SECTION.match(line)
-            if match:
-                found.add(int(match.group(1)))
-        missing = [n for n in REQUIRED_SECTIONS if n not in found]
-        if missing:
-            report.errors.append(
-                f"{rel_doc} → missing section(s) " + ", ".join(f"§{n}" for n in missing)
-            )
-    report.errors.extend(citation_errors(root, rel_doc, lines, body_start))
+        body_start = exc.body_start
+        # The project's own contract governs structure, so there it is only a warning.
+        target = report.warnings if fmt == "project" else report.errors
+        target.append(f"{rel_doc} → invalid frontmatter → {exc}")
+    else:
+        if fmt == "standard":
+            check_standard(rel_doc, meta, lines, body_start, report)
+    report.errors.extend(citation_errors(root, rel_doc, lines, body_start, index))
     if meta and isinstance(meta.get("feature"), str) and meta["feature"]:
         report.features.append({
             "rel": rel_doc,
@@ -286,29 +397,28 @@ def check_feature_doc(root: str, rel_doc: str, fmt: str, report: Report) -> None
         })
 
 
-# --- repository files and git ---
-
-def _git(root: str, *args: str) -> Optional[str]:
-    try:
-        proc = subprocess.run(["git", "-C", root, *args], capture_output=True, text=True, timeout=30)
-    except (OSError, subprocess.SubprocessError):
-        return None
-    return proc.stdout.strip() if proc.returncode == 0 else None
-
-
-def list_files(root: str) -> list:
-    """Repository files as root-relative POSIX paths; honours .gitignore in a git repository."""
-    if os.path.exists(os.path.join(root, ".git")):
-        out = _git(root, "ls-files", "--cached", "--others", "--exclude-standard", "-z")
-        if out is not None:
-            return sorted(p for p in out.split("\0") if p)
-    files = []
-    for dirpath, dirnames, filenames in os.walk(root):
-        dirnames[:] = [d for d in dirnames if d != ".git"]
-        rel = os.path.relpath(dirpath, root).replace(os.sep, "/")
-        for name in filenames:
-            files.append(name if rel == "." else f"{rel}/{name}")
-    return sorted(files)
+def check_standard(rel_doc: str, meta: Optional[dict], lines: list, body_start: int,
+                   report: Report) -> None:
+    """Frontmatter, status and required sections: checked only under the standard format."""
+    if meta is None:
+        report.errors.append(f"{rel_doc} → missing frontmatter (feature, status, paths)")
+    else:
+        if not isinstance(meta.get("feature"), str) or not meta["feature"]:
+            report.errors.append(f"{rel_doc} → frontmatter 'feature' must be the feature's name")
+        if meta.get("status") not in STATUSES:
+            report.errors.append(
+                f"{rel_doc} → status '{meta.get('status')}' is not one of {', '.join(STATUSES)}"
+            )
+    found = set()
+    for _, line in body_lines(lines, body_start):
+        match = SECTION.match(line)
+        if match:
+            found.add(int(match.group(1)))
+    missing = [n for n in REQUIRED_SECTIONS if n not in found]
+    if missing:
+        report.errors.append(
+            f"{rel_doc} → missing section(s) " + ", ".join(f"§{n}" for n in missing)
+        )
 
 
 def glob_warnings(features: list, files: list) -> list:
@@ -385,18 +495,20 @@ def apply_index(readme: str, table: str) -> str:
 def run_checks(root: str, config: dict, fix_index: bool = False) -> Report:
     report = Report()
     fmt = config["perfectionist"]
+    index = RepoIndex(root)
     for name in sorted(os.listdir(os.path.join(root, FEATURES_DIR))):
         if name.endswith(".md") and name != "README.md":
-            check_feature_doc(root, f"{FEATURES_DIR}/{name}", fmt, report)
-    report.warnings.extend(glob_warnings(report.features, list_files(root)))
+            check_feature_doc(root, f"{FEATURES_DIR}/{name}", fmt, report, index)
+    report.warnings.extend(glob_warnings(report.features, index.files))
     report.warnings.extend(change_warnings(root))
     readme_path = os.path.join(root, README)
-    with open(readme_path, encoding="utf-8") as fh:
+    # surrogateescape: bytes that are not UTF-8 survive the rewrite by --fix-index unchanged.
+    with open(readme_path, encoding="utf-8", errors="surrogateescape") as fh:
         readme = fh.read()
     updated = apply_index(readme, render_index(report.features))
     if updated != readme:
         if fix_index:
-            with open(readme_path, "w", encoding="utf-8") as fh:
+            with open(readme_path, "w", encoding="utf-8", errors="surrogateescape") as fh:
                 fh.write(updated)
             report.notes.append(f"{README}: index updated")
         else:
@@ -422,7 +534,11 @@ def main(argv: Optional[list] = None) -> int:
     except ConfigError as exc:
         print(f"check.py: {exc}", file=sys.stderr)
         return 2
-    report = run_checks(root, config, fix_index=args.fix_index)
+    try:
+        report = run_checks(root, config, fix_index=args.fix_index)
+    except Exception as exc:  # exit 1 means "doc errors", so a crash must not look like one
+        print(f"check.py: unexpected error: {type(exc).__name__}: {exc}", file=sys.stderr)
+        return 2
     for line in report.errors:
         print(f"error: {line}")
     for line in report.warnings:

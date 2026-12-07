@@ -1,6 +1,8 @@
+import os
+import shutil
 import unittest
 
-from helpers import load_check, make_repo
+from helpers import git, git_init, load_check, make_repo
 
 check = load_check()
 
@@ -32,9 +34,39 @@ class ParseCitationTest(unittest.TestCase):
             "two words/x.py",               # spaces
             "api.example.com:443",          # host:port
             "plain",                        # no slash, no line
+            "package:gvo/app/x.dart",       # Dart import URI
+            "package:gvo/app/x.dart:12",    # ... with a line suffix
         ]:
             with self.subTest(token=token):
                 self.assertIsNone(self.parse(token))
+
+
+class RepoIndexTest(unittest.TestCase):
+    def test_files_directories_and_missing(self):
+        index = check.RepoIndex(make_repo(self, {"src/a/b.py": "x\n", "top.txt": ""}))
+        for rel in ("src/a/b.py", "src/a", "src", "top.txt", ".", "./src"):
+            with self.subTest(rel=rel):
+                self.assertTrue(index.exists(rel))
+        for rel in ("src/a/c.py", "sr", "src/a/b.py/x"):
+            with self.subTest(rel=rel):
+                self.assertFalse(index.exists(rel))
+
+    @unittest.skipUnless(shutil.which("git"), "needs git")
+    def test_ignored_file_does_not_count_in_a_git_repository(self):
+        root = make_repo(self, {".gitignore": "gen/\n", "gen/out.py": "x\n", "src/a.py": "x\n"})
+        git_init(root)
+        index = check.RepoIndex(root)
+        self.assertTrue(os.path.exists(os.path.join(root, "gen", "out.py")))
+        self.assertFalse(index.exists("gen/out.py"))
+        self.assertFalse(index.exists("gen"))
+        self.assertTrue(index.exists("src/a.py"))
+
+    @unittest.skipUnless(shutil.which("git"), "needs git")
+    def test_file_deleted_from_the_worktree_but_still_tracked_does_not_resolve(self):
+        root = make_repo(self, {"src/a.py": "x\n"})
+        git_init(root)
+        os.remove(os.path.join(root, "src", "a.py"))
+        self.assertEqual(check.check_citation(root, "src/a.py", None, None), "no such file")
 
 
 class CheckCitationTest(unittest.TestCase):
@@ -60,6 +92,22 @@ class CheckCitationTest(unittest.TestCase):
 
 
 class CitationErrorsTest(unittest.TestCase):
+    @unittest.skipUnless(shutil.which("git"), "needs git")
+    def test_ignored_generated_file_is_a_broken_citation(self):
+        root = make_repo(self, {".gitignore": "gen/\n", "gen/out.py": "x\n"})
+        git_init(root)
+        self.assertEqual(
+            check.citation_errors(root, "docs/features/x.md", ["See `gen/out.py`."], 0),
+            ["docs/features/x.md:1 → gen/out.py → no such file"],
+        )
+
+    def test_fenced_blocks_are_the_escape_hatch(self):
+        root = make_repo(self, {"src/app.py": "a\n"})
+        lines = ["```text", "`user/project/gone.py`", "```", "~~~", "`also/gone.py`", "~~~",
+                 "In prose: `src/app.py`."]
+        self.assertEqual(check.citation_errors(root, "docs/features/x.md", lines, 0), [])
+
+
     def test_reports_doc_line_token_reason_and_skips_fences(self):
         root = make_repo(self, {"src/app.py": "a\nb\n"})
         lines = [

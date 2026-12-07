@@ -58,6 +58,35 @@ class RemindTest(unittest.TestCase):
         other = make_repo(self, {"docs/features/README.md": "# Features\n", "src/pay.py": ""})
         self.assertIsNone(self.run_hook("src/pay.py", root=other))
 
+    def test_directory_paths_with_trailing_slash_and_dot_slash_match(self):
+        for entry in ("src/", "./src/"):
+            with self.subTest(entry=entry):
+                root = make_repo(self, {
+                    "docs/features/README.md": README_STANDARD,
+                    "docs/features/checkout.md": FEATURE_DOC.replace("  - src/**", f"  - {entry}"),
+                    "src/pay.py": "",
+                })
+                self.assertIn("belongs to feature `Checkout`", self.run_hook("src/pay.py", root=root))
+
+    def test_state_file_symlink_is_replaced_not_followed(self):
+        victim = os.path.join(self.state_dir, "victim.txt")
+        with open(victim, "w") as fh:
+            fh.write("KEEP")
+        spath = os.path.join(self.state_dir, "perfectionist-remind-s1.json")
+        os.symlink(victim, spath)
+        self.assertIsNotNone(self.run_hook("src/pay.py"))
+        with open(victim) as fh:
+            self.assertEqual(fh.read(), "KEEP")
+        self.assertFalse(os.path.islink(spath))
+        self.assertIsNone(self.run_hook("src/pay.py"))
+        self.assertEqual(sorted(os.listdir(self.state_dir)),
+                         ["perfectionist-remind-s1.json", "victim.txt"])
+
+    def test_unwritable_state_is_silent_and_leaves_no_temp_file(self):
+        os.mkdir(os.path.join(self.state_dir, "perfectionist-remind-s1.json"))
+        self.assertIsNone(self.run_hook("src/pay.py"))
+        self.assertEqual(os.listdir(self.state_dir), ["perfectionist-remind-s1.json"])
+
     def test_bad_input_fails_open(self):
         self.assertIsNone(self.run_hook(raw="not json"))
 

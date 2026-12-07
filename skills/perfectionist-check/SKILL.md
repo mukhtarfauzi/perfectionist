@@ -19,7 +19,8 @@ else. `--version` prints its version.
 ## Reading the output
 
 One line per problem, starting `error:` or `warning:`, then a count. Exit code `0` means clean or
-warnings only, `1` means errors, `2` means the project is not set up or the arguments are wrong.
+warnings only, `1` means errors, `2` means the check could not run: the project is not set up, the
+README config is invalid or its index markers are broken, the arguments are wrong, or the script hit an unexpected error.
 
 | Message | Fix |
 |---|---|
@@ -30,9 +31,10 @@ warnings only, `1` means errors, `2` means the project is not set up or the argu
 | `… → is a directory, so it has no lines` | Cite a file for a line reference, or drop the line number. |
 | `missing section(s) §n` | Add the heading (`## n. …`). An empty §3, or "None." under §7, is fine. |
 | `status '…' is not one of …` | Use proposed, in-progress, done or retired. |
-| `invalid frontmatter` / `missing frontmatter` | Fix the block between the `---` lines: `key: value`, lists as `[a, b]` or `- item` lines. |
+| `invalid frontmatter` / `missing frontmatter` | Fix the block between the `---` lines: `key: value`, lists as `[a, b]` or `- item` lines. Only `feature`, `status`, `paths` (and the README's `perfectionist`, `language`) are read; other keys may be nested maps or block scalars. Under `project` an invalid block is a warning, and the doc's citations are still checked. |
+| `… → cannot read → …` | A file in `docs/features/` cannot be opened (a broken symlink, for example). Fix or remove it. |
 | `docs/features/README.md: index markers are broken` (exit 2) | Restore both index markers in order, or delete both; the next `--fix-index` run inserts them under the title. |
-| `paths: <glob> matches no file` (warning) | Expected while a feature is unbuilt. Otherwise the code moved: update `paths:`. |
+| `paths: <glob> matches no file` (warning) | Expected while a feature is unbuilt. Otherwise the code moved: update `paths:`. A trailing `/` means everything below. |
 | `docs/changes/<name>/ is on the default branch` (warning) | A change was merged without being archived. Run the archive procedure in the perfectionist skill. |
 | `index is out of date` (warning) | Run again with `--fix-index` and commit the README. |
 
@@ -44,7 +46,14 @@ markers in `docs/features/README.md`, adding the markers under the title if they
 A backticked token outside code fences, when all of these hold:
 - no spaces; does not start with `/`; no `://`; none of `* ? < > { } [ ] $ |`;
 - contains `/`, or ends in `:<line>` or `:<start>-<end>`;
+- no `:` remains once a trailing `:<line>` is removed, so a Dart import such as `package:gvo/app/x.dart` is not one;
 - its first path segment exists in the repository, or it contains `/` and ends in a file extension.
+
+"Exists" means among the files git lists (tracked, or untracked and not ignored); outside a git
+repository, every file. A gitignored or generated file is therefore "no such file", locally as in CI.
+
+To mention a path that deliberately does not exist, such as a path in a user's project, put it in a
+fenced code block: nothing inside a fence is checked.
 
 Only `docs/features/*.md` are checked, not the README and not proposals. Under
 `perfectionist: project`, sections and status are not checked; citations and `paths:` are.
