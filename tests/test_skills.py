@@ -5,7 +5,8 @@ import unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SKILLS_DIR = os.path.join(ROOT, "skills")
-EXPECTED = {"perfectionist", "perfectionist-setup", "perfectionist-check", "perfectionist-think"}
+EXPECTED = {"perfectionist", "perfectionist-setup", "perfectionist-check", "perfectionist-think",
+            "perfectionist-plan"}
 SCOPE = "`perfectionist:` key"
 NOT_ELSEWHERE = "Does not apply in any other repository."
 
