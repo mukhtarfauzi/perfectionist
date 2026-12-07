@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: think-small
+description: A small open-ended change adds §3 checkboxes to the feature doc and writes no proposal.
+context:
+  scaffold_script: scaffold.sh

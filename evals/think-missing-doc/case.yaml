@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: think-missing-doc
+description: An open-ended change to an undocumented feature first commits a doc for its current behaviour.
+context:
+  scaffold_script: scaffold.sh

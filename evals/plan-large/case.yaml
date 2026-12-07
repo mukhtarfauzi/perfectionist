@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: plan-large
+description: A large change's plan is written to docs/changes/<name>/plan.md and its last task is the archive.
+context:
+  scaffold_script: scaffold.sh

@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: plan-small
+description: A small change's plan goes to .claude/plans/ and its task edits the feature doc with the code.
+context:
+  scaffold_script: scaffold.sh
