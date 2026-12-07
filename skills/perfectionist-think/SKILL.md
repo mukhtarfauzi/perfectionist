@@ -11,6 +11,10 @@ It reads those docs first, so the design starts from what exists and what was al
 Do not write code or scaffold anything until the design is approved. Follow the `perfectionist`
 skill throughout: its language, citation and location rules apply to everything written here.
 
+**Commits.** Think commits docs only. If a commit is due while you are on the default branch, a large
+change first creates its branch `<name>`; any other commit asks the user whether to commit on the
+default branch or on a new branch.
+
 ## 1. Check that the project is set up
 
 Read the frontmatter of `docs/features/README.md`. If there is no file or no `perfectionist:` key:
@@ -28,7 +32,7 @@ otherwise stop, this skill does not apply.
 
 **A feature with no doc.** If the work changes a feature that has no doc, document it first. Write
 `docs/features/<feature>.md` for its current behaviour, read from the code, in the feature-doc format
-of the `perfectionist` skill, with every claim cited and `paths:` set. Run the check; it must exit 0.
+of the `perfectionist` skill, with every claim cited and `paths:` set. Run the check with `--fix-index`; it must exit 0.
 Commit it on its own as `docs: document <feature> as it is`, then design against it.
 
 ## 3. Large or small
@@ -52,11 +56,12 @@ override.
 `docs/changes/<name>/proposal.md` from the proposal template of the `perfectionist` skill, with
 `status: draft`: one `###` per affected doc under Proposed changes, one line per section change
 marked ADDED, CHANGED or REMOVED, and `## Draft feature doc` for a new feature. Self-review it (below),
-commit it as `docs: propose <name>`, and ask the user to review it. Record their approval as the
-`perfectionist` skill's approval rule says, and commit it as `docs: approve <name>`.
+commit it as `docs: propose <name>`, and ask the user to review it. Record approval only on a yes given after that, per the
+`perfectionist` skill's approval rule, and commit it as `docs: approve <name>`.
 
 **Small.** Edit the feature doc in place: the new work as §3 checkboxes, decisions in §6 with their
-reasons. Commit it as `docs: plan <what> in <feature>`. There is no proposal.
+reasons. If the doc's status is `done`, set it to `in-progress` (§3 must be empty when done). Commit it as
+`docs: plan <what> in <feature>`. There is no proposal.
 
 **Self-review**, before showing it: no placeholders ("TBD", "later"); no contradiction between
 sections or with a §6 decision left unexplained; no requirement that can be read two ways (pick one);

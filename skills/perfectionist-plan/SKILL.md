@@ -1,6 +1,6 @@
 ---
 name: perfectionist-plan
-description: Write the implementation plan for a designed change, in repositories set up with perfectionist (docs/features/README.md has a `perfectionist:` key), from its approved proposal in docs/changes/<name>/ or the open §3 items of a feature doc. Use there instead of writing-plans. Does not apply in any other repository.
+description: Write the implementation plan for a change, in repositories set up with perfectionist (docs/features/README.md has a `perfectionist:` key), from its approved proposal in docs/changes/<name>/, the open §3 items of a feature doc, or a specific request such as a bug fix or refactor. Use there instead of writing-plans. Does not apply in any other repository.
 ---
 
 # perfectionist-plan
@@ -20,12 +20,17 @@ otherwise stop, this skill does not apply.
   stop and ask for approval (the `perfectionist` skill's approval rule). Read every feature doc its
   `features:` names.
 - **Small:** the feature doc and the unchecked §3 items to build.
+- **Direct:** a specific request with no design stage (a bug fix, a refactor, a request already
+  exact). It is planned as a small change, Source: the request, and its tasks edit any feature doc
+  the code makes untrue.
 - The project's `CLAUDE.md` or `AGENTS.md`, and the code the plan will touch.
 
 ## 3. Where the plan goes
 
 - **Large:** `docs/changes/<name>/plan.md`, committed on the change's branch as `docs: plan <name>`.
-- **Small:** `.claude/plans/<name>.md`. It is gitignored; do not commit it.
+- **Small or direct:** `.claude/plans/<name>.md`. It is gitignored; do not commit it.
+
+If the plan file already exists, revise it in place; do not start a second one.
 
 ## 4. The plan
 
@@ -38,7 +43,7 @@ Start with this header:
 
 **Goal:** <one sentence>
 **Architecture:** <two or three sentences>
-**Source:** <docs/changes/<name>/proposal.md, or docs/features/<feature>.md §3>
+**Source:** <docs/changes/<name>/proposal.md, docs/features/<feature>.md §3, or the request>
 
 ## Global Constraints
 <one line each, exact values copied verbatim from the proposal's Approach, the §4 contracts of the
@@ -60,7 +65,7 @@ N", no name that no task defines.
 
 ## 5. Documentation in the plan
 
-- **Small:** a task whose code makes a statement in a feature doc true or false edits that doc in
+- **Small or direct:** a task whose code makes a statement in a feature doc true or false edits that doc in
   the same commit. It absorbs the §3 item into §2, §4, §5 or §8 with citations, moves its reason to
   §6 if it still constrains anything, and sets `status: done` when §3 is empty.
 - **Large:** no task edits a feature doc. The last task is always **Archive <name>**: the
@@ -84,7 +89,7 @@ offer how to execute:
 1. **Subagent-driven** (recommended): a fresh subagent per task, a review after each.
 2. **Inline**: the tasks in this session, with checkpoints.
 
-Invoke the chosen skill, `subagent-driven-development` or `executing-plans`, with the plan's path.
+Invoke the chosen skill, superpowers' `subagent-driven-development` or `executing-plans`, with the plan's path.
 Handing off to another plugin is temporary, until perfectionist's own build stage ships. If neither
 skill is available, execute the plan here task by task, running each task's tests and committing as
 written.
