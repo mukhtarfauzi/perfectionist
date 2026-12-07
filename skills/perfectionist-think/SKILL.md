@@ -70,5 +70,9 @@ small enough for one plan, or split into several changes.
 ## 6. Hand off
 
 Once the proposal is approved, or the small change's doc edit is committed, invoke the
-`perfectionist-plan` skill. It reads the files, not this conversation, so this also works after
-`/clear`.
+`perfectionist-plan` skill if the user asked for the work to go on past the design (to a plan, or to
+building it). It reads the files, not this conversation, so this also works after `/clear`.
+
+Otherwise end your reply by naming `perfectionist-plan` as the next step, and stop. Do the same when
+you stop earlier: while the proposal waits for approval, or a commit waits for the user's answer,
+say what is left and that `perfectionist-plan` follows it. The user's scope wins over this workflow.

@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: think-draft-only
+description: Without an approval in the prompt, think leaves the proposal as a draft, records no approval and names perfectionist-plan as the step that follows.
+context:
+  scaffold_script: scaffold.sh
