@@ -27,6 +27,8 @@ The stages that take a feature from idea to merged code while writing into the l
 - **Evals,** run by hand: `think-grounded`, `think-missing-doc`, `think-small`, `plan-large` and `plan-small` in `evals/`.
 
 ## 3. What is missing
+- [ ] Think's hand-off invokes `perfectionist-plan` only when the user asked for the work to go on past the design; otherwise, and whenever think stops before the hand-off (waiting for approval, or for an answer on where to commit), it ends by naming `perfectionist-plan` as the step that follows.
+- [ ] Eval ``think-draft-only``: no approval in the prompt, so the proposal stays `draft`, no approval is recorded or committed, and the reply names `perfectionist-plan` as the step that follows. `think-small` also checks the reply names it.
 - [ ] perfectionist-build (sub-project 4).
 - [ ] perfectionist-finish (sub-project 5).
 
@@ -41,18 +43,16 @@ The stages that take a feature from idea to merged code while writing into the l
 | Plan's hand-off | to superpowers' executors until build ships | a plan with no executor stops the workflow; this is a deliberate, temporary exception to handing off only inside this suite |
 | Plan takes a direct request | plan also plans a specific request with no design stage | pragmatist denies `writing-plans` in these projects and nothing else would plan a bug fix or refactor |
 | Approval | the owner's yes in chat, recorded as `approved-by` | writing the status by hand was friction with no safety gain when the approver is in the chat |
+| Think's hand-off | invoke plan only when the user asked to go on past the design; otherwise name it as the next step | in the `claude -p` runs the agent read the hand-off and stopped on purpose: the large run because the user asked for "the design and write-up only", the small run because it would not commit unasked, which the commit rule now also requires on the default branch. A skill that overrides the user's scope gets ignored; naming the step keeps the workflow findable |
 
 ## 7. Open questions
 1. Without pragmatist, `brainstorming` can fire before think: with superpowers loaded, a think-grounded run invoked `brainstorming` first and only switched to think after reading the docs. Whether perfectionist needs its own hook, or the setup CLAUDE.md line is enough (it was absent in the fixture), is undecided. The `claude -p` runs also loaded the owner's global CLAUDE.md, which names when brainstorming applies, so the run is not clean evidence about think's description alone.
-2. The think → plan hand-off has not fired in any run, eval or `claude -p`: runs stop after the proposal approval or the doc edit. Whether think's §6 hand-off needs stronger wording, or stopping there is acceptable when the user said "do not write code", is undecided.
-3. A small change's doc edit was left uncommitted in a `claude -p` think-small run, though think §5 says to commit it.
-4. Evals that need `git commit` cannot pass in the `claude plugin eval` sandbox (git fails with an xcrun cache "Operation not permitted"), so `think-missing-doc`'s `doc-committed-first` grader fails there regardless of behaviour, so that case's expected sandbox score is 0.67.
-5. The `npx skills` path (other agents) is untested.
-6. A negative eval — no approval in the prompt, so the proposal stays `draft` and no `docs: approve` commit is made — is not written yet.
+2. Evals that need `git commit` cannot pass in the `claude plugin eval` sandbox (git fails with an xcrun cache "Operation not permitted"), so `think-missing-doc`'s `doc-committed-first` grader fails there regardless of behaviour, so that case's expected sandbox score is 0.67.
+3. The `npx skills` path (other agents) is untested.
 
 ## 8. Acceptance criteria
 - Asking for an open-ended change to a documented feature produces a proposal whose Proposed changes name sections of that feature's doc (eval `think-grounded`).
-- Asking for one on an undocumented feature writes a doc for its current behaviour, citing the code, before any design (eval `think-missing-doc`). That the doc is committed first is not checkable in the eval sandbox (open question 4); check it with `git log` after a manual run.
+- Asking for one on an undocumented feature writes a doc for its current behaviour, citing the code, before any design (eval `think-missing-doc`). That the doc is committed first is not checkable in the eval sandbox (open question 2); check it with `git log` after a manual run.
 - A small open-ended change adds §3 checkboxes and writes no proposal (eval `think-small`).
 - A large change's plan is in `docs/changes/<name>/plan.md` and ends with the archive task (eval `plan-large`).
 - A small change's plan is in `.claude/plans/` and its tasks edit the doc with the code (eval `plan-small`).
