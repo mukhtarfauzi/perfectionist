@@ -26,13 +26,16 @@ The reminder hook comes with the plugin only.
 ## Use
 
 1. In a project, type `/perfectionist:perfectionist-setup` (plugin) or `/perfectionist-setup`
-   (skills). It asks two questions at most and never moves existing documents.
+   (skills). It asks one question at a time (three in an empty repository, up to five beside
+   existing docs) and never moves existing documents.
 2. Work as usual. The `perfectionist` skill decides whether a change is small (edit the feature doc)
    or large (write a proposal), and keeps the docs true.
-3. Run the check, locally or in CI:
+3. Run the check, locally or in CI. In your project, ask Claude to run the `perfectionist-check`
+   skill, which runs its `scripts/check.py`. If setup added the CI step, the same script is vendored
+   at `.github/scripts/perfectionist_check.py`:
 
 ```bash
-python3 skills/perfectionist-check/scripts/check.py --root . --fix-index
+python3 .github/scripts/perfectionist_check.py --root . --fix-index
 ```
 
 ## Status

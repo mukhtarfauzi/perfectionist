@@ -7,7 +7,7 @@ disable-model-invocation: true
 # perfectionist-setup
 
 Sets up `docs/features/` for living feature docs. Ask one question per message and wait for the
-answer. Never move, rename or rewrite an existing document, and never delete text. The only existing files setup edits are `docs/features/README.md` (adding keys and markers), the project's `CLAUDE.md` or `AGENTS.md` (after the user agrees), and `.gitignore`.
+answer. Never move, rename or rewrite an existing document, and never delete text. The only existing files setup edits are `docs/features/README.md` (adding keys and markers), the project's `CLAUDE.md` or `AGENTS.md` (after the user agrees), `.gitignore`, and, only if the user accepts the CI offer in step 8, the project's CI workflow. That offer also adds `.github/scripts/perfectionist_check.py`.
 
 ## 1. Already set up?
 
@@ -49,7 +49,7 @@ language: en
 <!-- perfectionist-index:end -->
 ```
 
-Use the user's answers for `perfectionist:` and `language:`. If the README already exists, merge those two keys into its existing frontmatter block (or add the block if it has none), add the markers under the title, and keep all its text. For `project`, ask where the project's contract lives and add one line below the index markers naming it, such as `Contract: see docs/features/CONTRACT.md` or `Contract: the sections below`. Do not move the contract.
+Use the user's answers for `perfectionist:` and `language:`. If the README already exists, merge those two keys into its existing frontmatter block (or add the block if it has none), add the markers under the title, and keep all its text. For `project`, ask where the project's contract lives and add one line below the index markers naming it, such as `Contract: see docs/features/CONTRACT.md` or `Contract: the sections below`. Do not move the contract. Tell the user once: under `project`, a doc is indexed and gets edit reminders only if its frontmatter has `feature:` and `paths:`, and setup does not add them to their docs.
 
 ## 5. Propose the CLAUDE.md block
 
@@ -67,15 +67,23 @@ Show this block, and add it only after the user agrees:
 
 Add `.claude/plans/` to `.gitignore` unless an existing line already covers it.
 
-## 7. Offer a CI step
+## 7. Build the index
 
-Ask whether to add one. If yes:
+Run the check with `--fix-index` (see the perfectionist-check skill) and show its output.
+Warnings are fine at this point. Errors in existing docs are reported, not fixed: with `standard`
+chosen over an existing format, old docs fail until they are migrated, which is a separate task.
+
+## 8. Offer a CI step
+
+Ask whether to add one. If step 7 exited 1, say that the step will fail until those docs are fixed,
+and offer a separate workflow file (`.github/workflows/feature-docs.yml`, below) instead of editing
+an existing workflow. If yes:
 
 1. Copy `scripts/check.py` from the perfectionist-check skill directory (the sibling of this
    skill's directory) to `.github/scripts/perfectionist_check.py`. Tell the user the version it
    prints with `--version`, so they know which version they copied.
-2. Add this step to the project's existing CI workflow, after checkout. If there is none, create
-   `.github/workflows/feature-docs.yml`:
+2. Add this step to the project's existing CI workflow, after checkout. If there is none, or step 7
+   exited 1, create `.github/workflows/feature-docs.yml`:
 
 ```yaml
 name: feature-docs
@@ -87,11 +95,5 @@ jobs:
       - uses: actions/checkout@v4
       - run: python3 .github/scripts/perfectionist_check.py --root .
 ```
-
-## 8. Build the index
-
-Run the check with `--fix-index` (see the perfectionist-check skill) and show its output.
-Warnings are fine at this point. Errors in existing docs are reported, not fixed: with `standard`
-chosen over an existing format, old docs fail until they are migrated, which is a separate task.
 
 Finish by listing the files you created or changed. Do not commit unless the user asks.

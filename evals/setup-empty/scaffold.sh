@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+[ -z "$(ls -A)" ] || { echo "run in an empty directory" >&2; exit 1; }
+
 cat > README.md <<'EOF_0'
 # Demo
 EOF_0
