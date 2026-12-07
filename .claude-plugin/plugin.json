@@ -1,7 +1,7 @@
 {
   "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
   "name": "perfectionist",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Living per-feature documentation: one doc per feature, corrected in place, cited against the code, with proposals for large changes.",
   "author": {
     "name": "Mukhtar Fauzi",
