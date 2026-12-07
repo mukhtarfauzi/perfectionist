@@ -1,6 +1,7 @@
 ---
 change: v2-think-plan
-status: draft
+status: approved
+approved-by: Mukhtar Fauzi in chat, 2026-12-07
 features: [doc-contract, workflow (new)]
 ---
 # Think and plan stages
