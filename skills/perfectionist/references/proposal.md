@@ -4,6 +4,7 @@
 ---
 change: add-guest-checkout
 status: draft                  # draft · approved · in-progress
+approved-by: Ann Lee in chat, 2026-12-07   # added on approval; see the perfectionist skill
 features: [checkout, auth]     # docs this change affects; a new feature is written "name (new)"
 ---
 # Guest checkout
@@ -27,6 +28,6 @@ features: [checkout, auth]     # docs this change affects; a new feature is writ
   belongs in `plan.md`.
 - **Draft feature doc:** only when the change creates a feature. The whole doc as it should read
   after archive, or an outline pointing at sections of this proposal that already hold the content.
-- **status:** `draft` while it is written; `approved` is set only by the person who approves it;
-  `in-progress` once building starts.
+- **status:** `draft` while it is written; `approved` once its owner says yes, recorded with
+  `approved-by:` as the perfectionist skill describes; `in-progress` once building starts.
 - Proposals are not citation-checked: they cite code that does not exist yet.
