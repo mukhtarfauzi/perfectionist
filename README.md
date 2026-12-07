@@ -29,8 +29,9 @@ The reminder hook comes with the plugin only.
 1. In a project, type `/perfectionist:perfectionist-setup` (plugin) or `/perfectionist-setup`
    (skills). It asks one question at a time (three in an empty repository, up to five beside
    existing docs) and never moves existing documents.
-2. Work as usual. The `perfectionist` skill decides whether a change is small (edit the feature doc)
-   or large (write a proposal), and keeps the docs true.
+2. Work as usual. For open-ended work, `perfectionist-think` designs the change against your
+   feature docs and `perfectionist-plan` writes its plan; the `perfectionist` skill decides whether a
+   change is small (edit the feature doc) or large (write a proposal), and keeps the docs true.
 3. Run the check, locally or in CI. In your project, ask Claude to run the `perfectionist-check`
    skill, which runs its `scripts/check.py`. If setup added the CI step, the same script is vendored
    at `.github/scripts/perfectionist_check.py`:
@@ -41,8 +42,9 @@ python3 .github/scripts/perfectionist_check.py --root . --fix-index
 
 ## Status
 
-v0.1 ships the document contract: formats, setup, check, the archive procedure and the reminder hook.
-The think, plan, build and finish workflow stages come next.
+v0.2 adds the think and plan stages to the document contract (formats, setup, check, archive, the
+reminder hook). Until the build stage ships, plans are executed with superpowers'
+`subagent-driven-development` or `executing-plans`.
 
 ## License
 

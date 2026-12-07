@@ -82,8 +82,19 @@ The whole doc is drafted below.
    work") competes with think's in a perfectionist project. Is think's description plus the
    CLAUDE.md line enough for think to win, or does perfectionist need a hook of its own? The evals
    answer this; they run once with superpowers installed and without pragmatist.
+   Result (2026-12-07): `think-grounded`, `think-missing-doc` and `think-small` each invoked
+   `perfectionist:perfectionist-think` and never called `brainstorming`. This does not answer the
+   question: the eval runner starts each run with its own config, and the loaded skills and plugins
+   there included neither superpowers nor pragmatist, so `brainstorming` was not available to compete.
+   think wins when it has no competitor; the case against a competitor is still untested.
 2. Does a skill reliably invoke the next one by name (think → plan, plan → superpowers), in Claude
    Code and through `npx skills` in other agents?
+   Result (2026-12-07): partly. `plan-large` invoked `perfectionist:perfectionist-plan`; `plan-small`
+   did too (its grader does not require it, the transcript shows it). No think run invoked
+   `perfectionist-plan` although think's step 6 says to; the models stopped after the proposal or doc
+   edit (one said it stopped because the prompt said not to write code), so the handoff did not fire
+   in these runs. plan -> superpowers and the `npx skills` path were
+   not tested.
 
 ## Out of scope
 - `perfectionist-build` and `perfectionist-finish` (sub-projects 4 and 5).
