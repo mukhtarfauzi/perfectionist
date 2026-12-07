@@ -87,6 +87,16 @@ The whole doc is drafted below.
    question: the eval runner starts each run with its own config, and the loaded skills and plugins
    there included neither superpowers nor pragmatist, so `brainstorming` was not available to compete.
    think wins when it has no competitor; the case against a competitor is still untested.
+   Result with a competitor (2026-12-07): the `think-grounded` and `think-small` prompts were run with
+   `claude -p --plugin-dir` in the owner's normal config, where superpowers' `brainstorming` and
+   `writing-plans` are loaded and pragmatist is not (the fixtures have no project CLAUDE.md, so the
+   setup line was absent). think-grounded invoked `brainstorming` first, then, after reading
+   `docs/features/`, the `perfectionist` and `perfectionist-think` skills, and wrote the proposal on
+   branch `add-saved-cards` as think says. think-small never invoked `brainstorming`: it loaded the
+   `perfectionist` skill, read think's SKILL.md and edited the feature doc's §3 and §6, but did not
+   commit the edit. So think's description alone does not stop `brainstorming` from firing first;
+   the docs pulled the run back on course. Whether that is enough, or perfectionist needs its own
+   hook, stays open for the workflow doc.
 2. Does a skill reliably invoke the next one by name (think → plan, plan → superpowers), in Claude
    Code and through `npx skills` in other agents?
    Result (2026-12-07): partly. `plan-large` invoked `perfectionist:perfectionist-plan`; `plan-small`
@@ -95,6 +105,8 @@ The whole doc is drafted below.
    edit (one said it stopped because the prompt said not to write code), so the handoff did not fire
    in these runs. plan -> superpowers and the `npx skills` path were
    not tested.
+   The two `claude -p` runs above did not invoke `perfectionist-plan` either: think-grounded stopped
+   after `docs: approve`, think-small before committing.
 
 ## Out of scope
 - `perfectionist-build` and `perfectionist-finish` (sub-projects 4 and 5).
