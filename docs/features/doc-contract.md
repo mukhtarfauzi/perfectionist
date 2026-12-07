@@ -1,6 +1,6 @@
 ---
 feature: Document contract
-status: in-progress
+status: done
 paths:
   - skills/perfectionist/**
   - skills/perfectionist-setup/**
@@ -21,11 +21,9 @@ One living document per feature lives in `docs/features/`, is corrected in place
 - **The reminder hook**, `hooks/remind.py`, registered in `hooks/hooks.json`, runs after each edit. It names the feature doc whose `paths:` cover the edited file, once per feature per session, and stays silent for edits to docs, in projects that are not set up, and on any error (`hooks/remind.py#main`). Its session state is written atomically and never follows a symlink (`hooks/remind.py#save_state`).
 - **Tests:** unit tests in `tests/`; four live skill scenarios as `claude plugin eval` cases in `evals/`; CI in `.github/workflows/ci.yml` runs the unit tests on Python 3.9 and 3.13, the check on this repository and `claude plugin validate .`.
 - **Distribution:** a single-plugin marketplace (`.claude-plugin/marketplace.json`) and plain skills through `npx skills add`; the hook ships with the plugin only.
+- **With pragmatist:** pragmatist lists perfectionist in its marketplace and its `dependencies`, so installing pragmatist installs perfectionist (verified on Claude Code 2.1.322), and its ``/pragmatist:setup-project`` ends by offering perfectionist's setup. Its guard hook denies, in a perfectionist project, a workflow skill the model invokes once a perfectionist stage replaces it; a skill the user types still loads. The deny list stays empty until the first stage ships.
 
 ## 3. What is missing
-- [ ] Verify that installing pragmatist from its marketplace installs perfectionist through `dependencies` (open question 1).
-- [ ] Add the `Skill` branch to pragmatist's `guard.py` (plan Task 13). It waits for the pragmatist rename in that repository.
-- [ ] Declare perfectionist as a pragmatist dependency and offer `/perfectionist-setup` from `/pragmatist:setup-project` (plan Task 14). It waits for the same rename.
 
 ## 4. Contracts
 - **Config** (`docs/features/README.md` frontmatter): `perfectionist: standard | project`, `language: <code>`, read by `skills/perfectionist-check/scripts/check.py#load_config`.
@@ -65,10 +63,11 @@ One living document per feature lives in `docs/features/`, is corrected in place
 | Citation forms | file, file:lines, file#name; name preferred for code that moves | a line number keeps resolving after the code above it moves; a name fails once it is gone |
 | Mentioning a path that does not exist | double backticks, or a fenced block | renders like any code span, needs no new syntax, and the check already skipped it |
 | Archive trigger | a line in the CLAUDE.md block, before merging a change branch | the check only notices an unarchived change after it reaches the default branch |
+| Workflow enforcement | a PreToolUse hook on `Skill` in pragmatist's guard, one entry per shipped stage | a model-invoked skill can be denied with a reason while a typed skill bypasses the hook, so the user can always override |
+| Install path | perfectionist as a pragmatist dependency, also installable alone | one install for pragmatist users; others keep a standalone plugin |
 
 ## 7. Open questions
-1. Does installing pragmatist install perfectionist through `dependencies`, even when perfectionist's source is another GitHub repo listed in the same marketplace? It cannot be tested until pragmatist declares the dependency.
-2. Can a PreToolUse matcher on `Skill` deny model invocation of a skill, while a skill the user types bypasses that hook? It is needed for the enforcement in pragmatist's `guard.py`, which is not written yet.
+None.
 
 ## 8. Acceptance criteria
 - Setting up an empty repository, answering language, yes to the CLAUDE.md block and no to CI, creates `docs/features/README.md` with `perfectionist: standard` and the answered language, a CLAUDE.md feature-docs block and a `.claude/plans/` line in `.gitignore`. Each question comes in its own message.
@@ -83,3 +82,4 @@ One living document per feature lives in `docs/features/`, is corrected in place
 ## History
 - 2026-12-07 · v1-doc-contract · branch v1-doc-contract (last implementation commit d5ee720)
 - 2026-12-07 · honest-citations · branch honest-citations (implementation commit 0803c70)
+- 2026-12-07 · pragmatist integration verified · branch record-pragmatist
