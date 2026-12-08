@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: build-resume
+description: A ledger that records Task 1 complete makes build resume at Task 2 without redoing Task 1.
+context:
+  scaffold_script: scaffold.sh
