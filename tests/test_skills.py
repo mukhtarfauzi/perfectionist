@@ -62,6 +62,11 @@ class SkillContractTest(unittest.TestCase):
         self.assertIn("`perfectionist-think`", text)
         self.assertIn("`perfectionist-plan`", text)
         self.assertIn("approved-by:", text)
+        self.assertIn("`perfectionist-build`", text)
+
+    def test_setup_block_routes_to_build(self):
+        self.assertIn("executed with `perfectionist-build`",
+                      read_text(SKILLS_DIR, "perfectionist-setup", "SKILL.md"))
 
     def test_plan_hands_off_to_build(self):
         text = read_text(SKILLS_DIR, "perfectionist-plan", "SKILL.md")

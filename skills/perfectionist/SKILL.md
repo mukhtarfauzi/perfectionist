@@ -50,7 +50,7 @@ Otherwise it is **small**.
 
 Open-ended work, a new feature whose shape is undecided or a change with several plausible designs,
 starts with the `perfectionist-think` skill, which applies this rule and writes the result. Plans are
-written with the `perfectionist-plan` skill.
+written with the `perfectionist-plan` skill and executed with the `perfectionist-build` skill.
 
 - **Small:** edit `docs/features/<feature>.md` directly. New work goes into §3 as checkboxes,
   decisions into §6. A plan, if one is needed, goes to `.claude/plans/<name>.md`.
