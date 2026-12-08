@@ -1,6 +1,7 @@
 ---
 change: v3-build
-status: draft
+status: approved
+approved-by: Mukhtar Fauzi in chat, 2026-12-08
 features: [workflow, doc-contract]
 ---
 # Build stage
