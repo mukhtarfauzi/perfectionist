@@ -36,7 +36,7 @@ def plan_root(plan: str) -> str:
     start = os.path.dirname(os.path.abspath(plan))
     proc = subprocess.run(["git", "rev-parse", "--show-toplevel"],
                           cwd=start if os.path.isdir(start) else None,
-                          capture_output=True, text=True)
+                          capture_output=True, encoding="utf-8", errors="replace")
     if proc.returncode != 0:
         raise RuntimeError("not inside a git repository")
     return proc.stdout.strip()

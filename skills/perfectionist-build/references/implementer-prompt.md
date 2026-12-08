@@ -15,6 +15,9 @@ prompt: |
   It is the full task text from the plan, with the exact values to use verbatim. Do not read the
   whole plan.
 
+  Global constraints that bind this task, copied verbatim from the plan:
+  [GLOBAL_CONSTRAINTS]
+
   ## Context
 
   [One line on where this task fits. Interfaces and decisions from earlier tasks that the brief
@@ -46,6 +49,8 @@ prompt: |
   Work from: [DIRECTORY]
 
   If you meet something unexpected or unclear while working, ask. Do not guess.
+
+  Never push, merge or open a pull request.
 
   ## You Do Not Dispatch Subagents
 

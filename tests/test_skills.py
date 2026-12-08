@@ -86,6 +86,13 @@ class BuildFilesTest(unittest.TestCase):
         self.assertIn("Part 3: Feature Docs",
                       read_text(BUILD_DIR, "references", "task-reviewer-prompt.md"))
         self.assertIn("[DOC_RULE]", read_text(BUILD_DIR, "references", "final-reviewer-prompt.md"))
+        self.assertIn("[DOC_RULE]", read_text(BUILD_DIR, "references", "re-review-prompt.md"))
+        self.assertIn("[DOC_RULE]", read_text(BUILD_DIR, "references", "task-reviewer-prompt.md"))
+
+    def test_prompts_carry_the_global_constraints(self):
+        for name in PROMPTS:
+            with self.subTest(prompt=name):
+                self.assertIn("[GLOBAL_CONSTRAINTS]", read_text(BUILD_DIR, "references", name))
 
     def test_superpowers_notice_is_kept(self):
         text = read_text(BUILD_DIR, "LICENSE-superpowers")

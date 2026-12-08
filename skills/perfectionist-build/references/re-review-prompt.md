@@ -14,6 +14,9 @@ prompt: |
 
   Read the task brief: [BRIEF_FILE]
 
+  Global constraints that bind this task, copied verbatim from the plan:
+  [GLOBAL_CONSTRAINTS]
+
   The feature-doc rule for this plan:
   [DOC_RULE]
 

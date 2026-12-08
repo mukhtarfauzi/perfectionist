@@ -165,8 +165,8 @@ hand-off contract.
   replacement is not installed.
 
 ## Open questions
-Eval results (0.3.0, `--runs 1`, user's normal config):
-- build-draft-stops: 1.00 (3/3). First run scored 0.67 because the grader's `(?i)` inline flag is not valid in JavaScript regex; the pattern is now `[Aa]pprov`.
+Eval results (0.3.0, user's normal config; each run used `--runs 1` and failing cases were rerun once):
+- build-draft-stops: 1.00 (3/3). First run scored 0.67 because the grader's `(?i)` inline flag is not valid in JavaScript regex; the pattern is now `[Aa][Pp][Pp][Rr][Oo][Vv]`.
 - build-no-plan: 1.00 (4/4).
 - build-large-docs: 1.00 (4/4) on the second run; the first run scored 0.75 (`code-written` failed: `src/receipt.py` not written, 21 s, 6 turns). Its transcript was not kept; the cause is probably git failing in the eval sandbox (Xcode shim cannot write its cache), as seen in the second run's transcript, where the code was written and the run stopped at the commit (open question 2 of workflow.md). Passed 1 of 2 runs, so treat as flaky.
 - build-resume: 1.00 (4/4). The transcript shows tool input serialized with a `file_path` key, so the path graders match.

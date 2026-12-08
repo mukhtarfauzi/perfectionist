@@ -21,6 +21,10 @@ otherwise stop, this skill does not apply.
 
 ## 2. Read the files, never the conversation
 
+First: if `.perfectionist/build/<slug>/progress.md` records `Archive: complete`, the archive deleted
+the plan on purpose; go to §13. `<slug>` is the change name the user gave or, for a large change,
+the current branch name, which equals the change name.
+
 Find the plan: the path the user gave; otherwise the change on the current branch
 (`docs/changes/<name>/plan.md`) or a plan in `.claude/plans/`. If more than one fits, ask which.
 
@@ -28,8 +32,7 @@ Find the plan: the path the user gave; otherwise the change on the current branc
   proposal. If its status is `draft`, stop and ask for approval (the `perfectionist` skill's
   approval rule) and write no code. If it is `approved` or `in-progress` but `plan.md` does not
   exist, say so, name `perfectionist-plan` as the step that comes first, and stop; never write the
-  plan yourself. Exception: a ledger in `.perfectionist/build/<name>/progress.md` recording
-  `Archive: complete` means the archive deleted the plan on purpose; go to §13.
+  plan yourself.
 - **Small:** the Source names a feature doc's §3; the plan is `.claude/plans/<name>.md`.
 - **Direct:** the Source is the request itself; the plan is `.claude/plans/<name>.md`.
 - **The spec** your rulings answer to: the proposal (large), the feature doc (small) or the request
@@ -79,8 +82,10 @@ Every other line takes one of these forms, so a resumed build can read it:
 | `Task N: base <sha>` | before Task N starts |
 | `Task N: minor (deferred): <one-liner>` | a Minor finding |
 | `Task N: fix round R/5 (<X> addressed, <Y> open — <one-liners>; commits <a7>..<b7>)` | after each fix round |
-| `Task N: parked — <finding> — Ruling: <why the code stands>` | §9, the breaker |
-| `Task N: complete (commits <a7>..<b7>, review clean)` or `(… , <K> parked)` | the task is done |
+| `Task N: parked — <finding> — Ruling: <why the code stands> — <what it costs if wrong>` | §9, the breaker; §10 |
+| `Task N: complete (commits <a7>..<b7>, review clean)` or `(… , <K> parked)` | the task is done, subagent mode |
+| `Task N: complete (commits <a7>..<b7>, self-check clean)` or `(… , <K> parked)` | the task is done, inline mode |
+| `Final review: parked — <finding> — Ruling: <why> — <what it costs if wrong>` | §11, a residual finding |
 | `Final review: complete (<K> findings fixed, <P> parked)` | §11 is done |
 | `Archive: complete (commit <a7>)` | §12 is done |
 
@@ -151,9 +156,10 @@ than token price.
 2. Run `python3 scripts/task_brief.py <plan> N`; it writes `<workspace>/task-N-brief.md`.
 3. Fill `references/implementer-prompt.md`: the brief path, the context the brief cannot know (one
    line on where the task fits, interfaces from earlier tasks, your resolution of any ambiguity, a
-   pointer to any parked finding in the same area), `[DOC_RULE]` from §8, and the report file
-   `<workspace>/task-N-report.md`. Exact values appear only in the brief. Never paste earlier tasks'
-   history into a dispatch.
+   pointer to any parked finding in the same area), `[GLOBAL_CONSTRAINTS]` (the plan's Global
+   Constraints section, verbatim), `[DOC_RULE]` from §8, `[DIRECTORY]` (the repository root), and
+   the report file `<workspace>/task-N-report.md`. Exact values appear only in the brief and the
+   Global Constraints. Never paste earlier tasks' history into a dispatch.
 4. Dispatch it, and record the implementer's agent identity: fix rounds 1–3 resume that agent.
 
 Never dispatch two implementers at once. Several small tasks of the same shape (the same one-line
@@ -181,7 +187,7 @@ Answer an implementer's questions fully before it starts.
 1. Run `python3 scripts/review_package.py <plan> <BASE> HEAD`, with the BASE recorded before
    dispatch, never `HEAD~1`. It prints the package's path; the package never enters your context.
 2. Fill `references/task-reviewer-prompt.md` with the brief, the report file, the package, BASE and
-   HEAD, `[DOC_RULE]`, and the Global Constraints that bind the task, copied verbatim.
+   HEAD, `[DOC_RULE]`, and `[GLOBAL_CONSTRAINTS]` (the ones that bind the task, copied verbatim).
 3. Do not pre-judge: never tell a reviewer to ignore or downgrade a finding, and never ask it to
    re-run tests the implementer already ran.
 
@@ -199,25 +205,29 @@ you confirmed as a gap.
 Everything else is fixed in rounds, at most five per task. A round is one fix dispatch and one
 scoped re-review.
 - **Rounds 1–3:** resume the original implementer with the open findings verbatim. If it cannot be
-  resumed, dispatch a fresh one with the brief, the report file and the findings.
+  resumed, dispatch a fresh one with the brief, the report file, the findings and
+  `[GLOBAL_CONSTRAINTS]`.
 - **Rounds 4–5:** dispatch a fresh implementer one model tier up, with the brief, the report file,
-  the findings and: "A prior implementer attempted this task <R-1> times; you own it now. Read the
-  report file for what was tried."
+  the findings, `[GLOBAL_CONSTRAINTS]` and: "A prior implementer attempted this task <R-1> times;
+  you own it now. Read the report file for what was tried."
 - **Every round:** the implementer fixes, re-runs the covering tests and appends a fix report.
   Check the report names the tests, the command and the output, then run
   `python3 scripts/review_package.py <plan> <FIX_BASE> HEAD` (FIX_BASE is the head the previous
-  review saw) and dispatch `references/re-review-prompt.md`. New Critical or Important breakage in
+  review saw) and dispatch `references/re-review-prompt.md`: `[MODEL]`, `[BRIEF_FILE]`,
+  `[GLOBAL_CONSTRAINTS]`, `[DOC_RULE]`, `[FINDINGS]`, `[REPORT_FILE]`, `[FIX_BASE_SHA]`, `[HEAD_SHA]`
+  and `[DIFF_FILE]`. New Critical or Important breakage in
   the fix diff joins the open findings; out-of-scope observations become deferred minors. Ledger
   the round.
 
 Never fix code yourself in this session: your fixes skip review and fill your context.
 
 **The breaker.** If findings are still open after round 5, stop dispatching and adjudicate each:
-- the reviewer is wrong or the point is contestable: park it with a ruling;
-- real, but nothing later builds on it: park it with a ruling that says so;
+- the reviewer is wrong or the point is contestable: park it with a ruling and its cost if wrong;
+- real, but nothing later builds on it: park it with a ruling that says so and its cost if wrong;
 - real and load-bearing (a later task builds on it, or it shows a plan defect): rule on the
   smallest change that unblocks the later work, ledger it, and carry it into the next dispatch.
-Adjudicate only at the cap. Every adjudication is a ledger line; a silent discard is forbidden.
+Adjudicate only at the cap. Every adjudication is a ledger line, `Task N: parked — …` in the form of §5; a silent discard is
+forbidden.
 
 ### Complete the task
 
@@ -235,7 +245,8 @@ For each task:
    the check for a small or direct change, commit as written.
 3. Review your own diff: run `python3 scripts/review_package.py <plan> <BASE> HEAD`, read the
    package, and judge it by the three parts of `references/task-reviewer-prompt.md`. Fix what it
-   finds, at most five rounds, each ledgered as a fix round; Minor findings are deferred.
+   finds, at most five rounds, each ledgered as a fix round; Minor findings are deferred. A finding
+   still open after round 5 is adjudicated as in §9's breaker and ledgered as `Task N: parked — …`.
 4. Ledger `Task N: complete (commits <a7>..<b7>, self-check clean)` or `(…, <K> parked)`.
 
 ## 11. Final review
@@ -244,12 +255,15 @@ When every task except a large change's Archive is complete:
 1. Run `python3 scripts/review_package.py <plan> <MERGE_BASE> HEAD`, where MERGE_BASE is
    `git merge-base <default branch> HEAD`.
 2. Fill `references/final-reviewer-prompt.md` with the spec, the plan, the ledger, the package,
-   `[DOC_RULE]` and the Global Constraints, and dispatch it on the most capable model. In inline
+   `[DOC_RULE]` and `[GLOBAL_CONSTRAINTS]`, and dispatch it on the most capable model. In inline
    mode, do this review yourself by the same rubric.
-3. If it returns findings, dispatch one fix implementer with the complete list (never one per
-   finding), then one scoped re-review of the fix range with `references/re-review-prompt.md`.
-   Residual findings are adjudicated as in the breaker. There is no second fix wave; residual
-   load-bearing findings go into the final report.
+3. If it returns findings, save its report as `<workspace>/final-review.md` and dispatch one fix
+   implementer with the complete list (never one per finding): the implementer prompt with
+   `[BRIEF_FILE]` set to that report file and `[GLOBAL_CONSTRAINTS]` filled. Then one scoped
+   re-review of the fix range with `references/re-review-prompt.md`, its `[BRIEF_FILE]` likewise the
+   final review's report file.
+   Residual findings are adjudicated as in the breaker and ledgered as `Final review: parked — …`.
+   There is no second fix wave; residual load-bearing findings go into the final report.
 4. Ledger `Final review: complete (<K> findings fixed, <P> parked)`.
 
 ## 12. Archive (large change only)
@@ -257,10 +271,11 @@ When every task except a large change's Archive is complete:
 Run the plan's held **Archive <name>** task now, so the docs describe the code after the final
 review's fixes:
 1. Ledger `Task N: base <sha>`, write its brief with `scripts/task_brief.py`, and dispatch it with
-   the implementer prompt (in inline mode, do it yourself). Its `[DOC_RULE]` is replaced by: "This
+   the implementer prompt with `[GLOBAL_CONSTRAINTS]` filled (in inline mode, do it yourself). Its
+   `[DOC_RULE]` is replaced by: "This
    is the archive. Follow the perfectionist skill's archive procedure as the code actually turned
    out. Write into each affected doc's §6 every ruling from the ledger list below that still
-   constrains the feature, with its reason." followed by every `Ruling:` line of the ledger.
+   constrains the feature, with its reason." followed by every line of the ledger containing `Ruling:`.
 2. Review it on the feature-docs axis only: the task-reviewer prompt with `[DOC_RULE]` set to "This
    is the archive, the one task that edits docs/features/: Part 3's large-change prohibition does
    not apply to it. Judge Part 3 only and give the spec and quality verdicts as n/a (archive):
@@ -275,8 +290,8 @@ review's fixes:
 ## 13. Finish
 
 1. Run the project's full test suite and the perfectionist check at HEAD.
-2. Your last message lists **Rulings I made**: every `Ruling:` line in the ledger, in the order made,
-   each with what it costs if wrong. The list is exhaustive; it is the only place those decisions
+2. Your last message lists **Rulings I made**: every line in the ledger containing `Ruling:`, in the
+   order made, each with what it costs if wrong. The list is exhaustive; it is the only place those decisions
    reach the user. Add the test and check results and any residual findings.
 3. Delete this plan's workspace, `<workspace>` from §5, and no other.
 

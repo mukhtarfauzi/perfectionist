@@ -23,7 +23,8 @@ from workspace import plan_root, workspace_dir  # noqa: E402
 
 
 def git(root: str, *args: str) -> subprocess.CompletedProcess:
-    return subprocess.run(["git", "-C", root, *args], capture_output=True, text=True)
+    return subprocess.run(["git", "-C", root, *args], capture_output=True,
+                          encoding="utf-8", errors="replace")
 
 
 def is_commit(root: str, revision: str) -> bool:

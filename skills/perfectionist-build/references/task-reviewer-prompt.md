@@ -81,7 +81,7 @@ prompt: |
 
   Check the diff against the feature-doc rule above.
   - Large change: the diff must not touch any file under docs/features/. Any hunk there is
-    Important.
+    Important, unless the feature-doc rule above says this diff is the archive.
   - Small or direct change: every statement in a docs/features/ doc that this diff's code makes
     untrue is corrected in the same task; each finished §3 item is removed from §3 and its
     behaviour written into §2, §4, §5 or §8 with citations, never ticked or struck through; new

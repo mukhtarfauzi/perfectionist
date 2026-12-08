@@ -193,6 +193,18 @@ class ReviewPackageTest(unittest.TestCase):
         self.assertEqual(proc.returncode, 0, proc.stderr)
         self.assertIn("feat: call receipt", read(out))
 
+    def test_non_utf8_diff_still_packages(self):
+        root, base, _ = self.commits()
+        with open(os.path.join(root, "src", "latin.txt"), "wb") as fh:
+            fh.write(b"caf\xe9\n")
+        git(root, "add", "-A")
+        git(root, "commit", "-m", "feat: latin-1 file")
+        out = os.path.join(root, "package.diff")
+        proc = run_build("review_package.py", root, self.PLAN_PATH, base, rev(root), out)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertTrue(os.path.exists(out))
+        self.assertIn("feat: latin-1 file", read(out))
+
     def test_bad_base_exits_2(self):
         root, _, tip = self.commits()
         proc = run_build("review_package.py", root, self.PLAN_PATH, "nope", tip)
