@@ -63,6 +63,12 @@ class SkillContractTest(unittest.TestCase):
         self.assertIn("`perfectionist-plan`", text)
         self.assertIn("approved-by:", text)
 
+    def test_plan_hands_off_to_build(self):
+        text = read_text(SKILLS_DIR, "perfectionist-plan", "SKILL.md")
+        self.assertIn("`perfectionist-build`", text)
+        self.assertNotIn("subagent-driven-development", text)
+        self.assertNotIn("executing-plans", text)
+
 
 class BuildFilesTest(unittest.TestCase):
     def test_prompts_forbid_subagents(self):
