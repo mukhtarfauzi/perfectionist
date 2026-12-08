@@ -151,5 +151,63 @@ class TaskBriefTest(unittest.TestCase):
         self.assertEqual(proc.returncode, 2)
 
 
+class ReviewPackageTest(unittest.TestCase):
+    PLAN_PATH = "docs/changes/add-receipt/plan.md"
+
+    def commits(self):
+        root = repo(self)
+        base = rev(root)
+        with open(os.path.join(root, "src", "receipt.py"), "w", encoding="utf-8") as fh:
+            fh.write("def receipt():\n    return 'ok'\n")
+        git(root, "add", "-A")
+        git(root, "commit", "-m", "feat: receipt")
+        with open(os.path.join(root, "src", "app.py"), "a", encoding="utf-8") as fh:
+            fh.write("receipt()\n")
+        git(root, "add", "-A")
+        git(root, "commit", "-m", "feat: call receipt")
+        return root, base, rev(root)
+
+    def test_package_holds_commits_stat_and_diff(self):
+        root, base, tip = self.commits()
+        proc = run_build("review_package.py", root, self.PLAN_PATH, base, tip)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        name = f"review-{rev(root, base, short=True)}..{rev(root, tip, short=True)}.diff"
+        path = os.path.join(root, ".perfectionist", "build", "add-receipt", name)
+        self.assertIn(f"wrote {path}: 2 commit(s)", proc.stdout)
+        text = read(path)
+        self.assertTrue(text.startswith(f"# Review package: {base}..{tip}\n"))
+        for part in ("## Commits", "feat: receipt", "feat: call receipt", "## Files changed",
+                     "src/receipt.py", "## Diff", "+def receipt():"):
+            self.assertIn(part, text)
+
+    def test_deleted_plan_still_packages(self):
+        root, base, tip = self.commits()
+        proc = run_build("review_package.py", root, "docs/changes/gone/plan.md", base, tip)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertIn(os.path.join(root, ".perfectionist", "build", "gone", "review-"), proc.stdout)
+
+    def test_explicit_output_path(self):
+        root, base, tip = self.commits()
+        out = os.path.join(root, "package.diff")
+        proc = run_build("review_package.py", root, self.PLAN_PATH, base, tip, out)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertIn("feat: call receipt", read(out))
+
+    def test_bad_base_exits_2(self):
+        root, _, tip = self.commits()
+        proc = run_build("review_package.py", root, self.PLAN_PATH, "nope", tip)
+        self.assertEqual(proc.returncode, 2)
+        self.assertIn("bad BASE: nope", proc.stderr)
+
+    def test_bad_head_exits_2(self):
+        root, base, _ = self.commits()
+        proc = run_build("review_package.py", root, self.PLAN_PATH, base, "nope")
+        self.assertEqual(proc.returncode, 2)
+        self.assertIn("bad HEAD: nope", proc.stderr)
+
+    def test_usage_exits_2(self):
+        self.assertEqual(run_build("review_package.py", repo(self), self.PLAN_PATH, "HEAD").returncode, 2)
+
+
 if __name__ == "__main__":
     unittest.main()
