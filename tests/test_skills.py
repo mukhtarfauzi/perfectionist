@@ -9,6 +9,14 @@ EXPECTED = {"perfectionist", "perfectionist-setup", "perfectionist-check", "perf
             "perfectionist-plan"}
 SCOPE = "`perfectionist:` key"
 NOT_ELSEWHERE = "Does not apply in any other repository."
+BUILD_DIR = os.path.join(SKILLS_DIR, "perfectionist-build")
+PROMPTS = ("implementer-prompt.md", "task-reviewer-prompt.md", "re-review-prompt.md",
+           "final-reviewer-prompt.md")
+
+
+def read_text(*parts):
+    with open(os.path.join(*parts), encoding="utf-8") as fh:
+        return fh.read()
 
 
 def read_frontmatter(path):
@@ -54,6 +62,24 @@ class SkillContractTest(unittest.TestCase):
         self.assertIn("`perfectionist-think`", text)
         self.assertIn("`perfectionist-plan`", text)
         self.assertIn("approved-by:", text)
+
+
+class BuildFilesTest(unittest.TestCase):
+    def test_prompts_forbid_subagents(self):
+        for name in PROMPTS:
+            with self.subTest(prompt=name):
+                self.assertIn("You Do Not Dispatch Subagents", read_text(BUILD_DIR, "references", name))
+
+    def test_prompts_carry_the_doc_rules(self):
+        self.assertIn("[DOC_RULE]", read_text(BUILD_DIR, "references", "implementer-prompt.md"))
+        self.assertIn("Part 3: Feature Docs",
+                      read_text(BUILD_DIR, "references", "task-reviewer-prompt.md"))
+        self.assertIn("[DOC_RULE]", read_text(BUILD_DIR, "references", "final-reviewer-prompt.md"))
+
+    def test_superpowers_notice_is_kept(self):
+        text = read_text(BUILD_DIR, "LICENSE-superpowers")
+        self.assertIn("MIT License", text)
+        self.assertIn("Copyright (c) 2025 Jesse Vincent", text)
 
 
 if __name__ == "__main__":
