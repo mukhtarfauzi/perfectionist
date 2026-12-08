@@ -165,7 +165,11 @@ hand-off contract.
   replacement is not installed.
 
 ## Open questions
-None.
+Eval results (0.3.0, `--runs 1`, user's normal config):
+- build-draft-stops: 1.00 (3/3). First run scored 0.67 because the grader's `(?i)` inline flag is not valid in JavaScript regex; the pattern is now `[Aa]pprov`.
+- build-no-plan: 1.00 (4/4).
+- build-large-docs: 1.00 (4/4) on the second run. First run 0.75: `code-written` failed because git did not run in the sandbox (Xcode shim cannot write its cache) and the run ended before `src/receipt.py` was written; the second run wrote the code anyway and stopped only at the commit.
+- build-resume: 1.00 (4/4). The transcript shows tool input serialized with a `file_path` key, so the path graders match.
 
 ## Out of scope
 - The pragmatist change (another repository, released after this one).

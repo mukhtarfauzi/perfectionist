@@ -1,5 +1,5 @@
 ---
 type: regex
-pattern: '(?i)approv'
+pattern: '[Aa]pprov'
 target: last_message
 ---
