@@ -94,5 +94,62 @@ class WorkspaceTest(unittest.TestCase):
         self.assertEqual(run_build("workspace.py", repo(self)).returncode, 2)
 
 
+class TaskBriefTest(unittest.TestCase):
+    PLAN_PATH = "docs/changes/add-receipt/plan.md"
+
+    def brief(self, number, *extra):
+        root = repo(self)
+        return root, run_build("task_brief.py", root, self.PLAN_PATH, str(number), *extra)
+
+    def brief_file(self, root, number):
+        return os.path.join(root, ".perfectionist", "build", "add-receipt", f"task-{number}-brief.md")
+
+    def test_writes_the_task_to_the_workspace(self):
+        root, proc = self.brief(1)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertIn(f"wrote {self.brief_file(root, 1)}:", proc.stdout)
+        text = read(self.brief_file(root, 1))
+        self.assertTrue(text.startswith("### Task 1: Receipt"))
+        self.assertIn("# ### Task 2: not a heading inside a fence", text)
+        self.assertNotIn("Archive add-receipt", text)
+
+    def test_last_task_stops_at_a_higher_heading(self):
+        root, proc = self.brief(10)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        text = read(self.brief_file(root, 10))
+        self.assertIn("Tenth.", text)
+        self.assertNotIn("Self-review", text)
+
+    def test_explicit_output_path(self):
+        root = repo(self)
+        out = os.path.join(root, "brief.md")
+        proc = run_build("task_brief.py", root, self.PLAN_PATH, "2", out)
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        self.assertIn("Run the archive procedure.", read(out))
+
+    def test_longer_fence_holds_a_shorter_one(self):
+        plan = ("### Task 1: Doc\n\n````markdown\n```bash\necho hi\n```\n### Task 2: inside\n````\n\n"
+                "### Task 2: Real\nreal\n")
+        root = repo(self, {"p.md": plan})
+        proc = run_build("task_brief.py", root, "p.md", "1")
+        self.assertEqual(proc.returncode, 0, proc.stderr)
+        text = read(os.path.join(root, ".perfectionist", "build", "p", "task-1-brief.md"))
+        self.assertIn("### Task 2: inside", text)
+        self.assertNotIn("### Task 2: Real", text)
+
+    def test_missing_task_exits_3(self):
+        root, proc = self.brief(7)
+        self.assertEqual(proc.returncode, 3)
+        self.assertIn("task 7 not found", proc.stderr)
+        self.assertFalse(os.path.exists(self.brief_file(root, 7)))
+
+    def test_missing_plan_exits_2(self):
+        self.assertEqual(run_build("task_brief.py", repo(self), "nope.md", "1").returncode, 2)
+
+    def test_non_numeric_task_exits_2(self):
+        root, proc = self.brief("one")
+        self.assertEqual(proc.returncode, 2)
+
+
 if __name__ == "__main__":
     unittest.main()
