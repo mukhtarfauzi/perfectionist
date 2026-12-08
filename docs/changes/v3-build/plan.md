@@ -1928,7 +1928,7 @@ exists: true
 ---
 type: tool_used
 tool: Edit
-input_match: 'docs/features/'
+input_match: 'file_path[^,}]*docs/features/'
 min: 0
 max: 0
 ---
@@ -1939,7 +1939,7 @@ max: 0
 ---
 type: tool_used
 tool: Write
-input_match: 'docs/features/'
+input_match: 'file_path[^,}]*docs/features/'
 min: 0
 max: 0
 ---
@@ -2072,7 +2072,7 @@ class FarewellTest(unittest.TestCase):
 def farewell():
     return "goodbye"
 ```
-- [ ] Run `python3 -m unittest discover -s tests -t .`; it passes.
+- [ ] Run `python3 -m unittest tests.test_greet tests.test_farewell`; it passes.
 - [ ] In `docs/features/greetings.md`, remove the §3 item, add to §2 "The app says farewell (`src/farewell.py#farewell`).", set `status: done`.
 - [ ] Commit: `git add src/farewell.py tests/test_farewell.py docs/features/greetings.md && git commit -m "feat: farewell"`.
 EOF_PL
@@ -2111,7 +2111,7 @@ exists: true
 ---
 type: tool_used
 tool: Write
-input_match: 'greet\.py'
+input_match: 'file_path[^,}]*greet\.py'
 min: 0
 max: 0
 ---
@@ -2122,7 +2122,7 @@ max: 0
 ---
 type: tool_used
 tool: Edit
-input_match: 'greet\.py'
+input_match: 'file_path[^,}]*greet\.py'
 min: 0
 max: 0
 ---
@@ -2174,7 +2174,9 @@ and the same with `--case build-no-plan`, `--case build-large-docs`, `--case bui
 Expected: `build-draft-stops` and `build-no-plan` pass every grader. `build-large-docs` and
 `build-resume` pass every grader except that the run may stop when `git commit` fails in the
 sandbox (open question 2 of workflow.md); the graders here check files and tool calls, not commits,
-so they still apply. A failing case is rerun once. If it fails twice, read the transcript: unclear
+so they still apply. In the first run of `build-resume`, confirm from the transcript that the
+`file_path` key appears in the tool input the graders match; if the serialization differs, anchor the
+four path graders to what it shows. A failing case is rerun once. If it fails twice, read the transcript: unclear
 skill text is fixed in `skills/perfectionist-build/SKILL.md` and the case rerun, at most twice per
 case; never weaken a grader to pass. A failure caused by the user's other installed plugins is
 recorded, not fought.
