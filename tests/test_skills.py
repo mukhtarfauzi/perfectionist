@@ -6,7 +6,7 @@ import unittest
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SKILLS_DIR = os.path.join(ROOT, "skills")
 EXPECTED = {"perfectionist", "perfectionist-setup", "perfectionist-check", "perfectionist-think",
-            "perfectionist-plan"}
+            "perfectionist-plan", "perfectionist-build"}
 SCOPE = "`perfectionist:` key"
 NOT_ELSEWHERE = "Does not apply in any other repository."
 BUILD_DIR = os.path.join(SKILLS_DIR, "perfectionist-build")
@@ -80,6 +80,19 @@ class BuildFilesTest(unittest.TestCase):
         text = read_text(BUILD_DIR, "LICENSE-superpowers")
         self.assertIn("MIT License", text)
         self.assertIn("Copyright (c) 2025 Jesse Vincent", text)
+
+    def test_skill_names_its_scripts_and_prompts(self):
+        text = read_text(BUILD_DIR, "SKILL.md")
+        for name in ("scripts/workspace.py", "scripts/task_brief.py", "scripts/review_package.py",
+                     "LICENSE-superpowers") + tuple(f"references/{p}" for p in PROMPTS):
+            with self.subTest(name=name):
+                self.assertIn(name, text)
+                self.assertTrue(os.path.exists(os.path.join(BUILD_DIR, name)), name)
+
+    def test_skill_replaces_the_superpowers_executors(self):
+        description = read_frontmatter(os.path.join(BUILD_DIR, "SKILL.md")).get("description", "")
+        self.assertIn("executing-plans", description)
+        self.assertIn("subagent-driven-development", description)
 
 
 if __name__ == "__main__":
