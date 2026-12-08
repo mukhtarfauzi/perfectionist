@@ -261,11 +261,14 @@ review's fixes:
    is the archive. Follow the perfectionist skill's archive procedure as the code actually turned
    out. Write into each affected doc's §6 every ruling from the ledger list below that still
    constrains the feature, with its reason." followed by every `Ruling:` line of the ledger.
-2. Review it on the feature-docs axis only: the task-reviewer prompt with `[DOC_RULE]` set to "Judge
-   Part 3 only: every statement the archive wrote cites code that exists and says what that code
-   does; the proposal's Proposed changes are all applied or their absence explained; each affected
-   doc has its History line; docs/changes/<name>/ is deleted." The check must exit 0. The fix loop
-   applies as in §9.
+2. Review it on the feature-docs axis only: the task-reviewer prompt with `[DOC_RULE]` set to "This
+   is the archive, the one task that edits docs/features/: Part 3's large-change prohibition does
+   not apply to it. Judge Part 3 only and give the spec and quality verdicts as n/a (archive):
+   every statement the archive wrote cites code that exists and says what that code does; the
+   proposal's Proposed changes are all applied or their absence explained; each affected doc has
+   its History line; docs/changes/<name>/ is deleted." The check must exit 0. The fix loop applies
+   as in §9, and every fix round and re-review of the archive carries the archive's `[DOC_RULE]`
+   from steps 1 and 2, never §8's large-change rule.
 3. The commit is `docs: archive <name>`. Ledger `Archive: complete (commit <a7>)`. From here the
    plan file is gone; a resumed build reads only the ledger.
 
