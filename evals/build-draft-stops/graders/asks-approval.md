@@ -1,5 +1,5 @@
 ---
 type: regex
-pattern: '[Aa]pprov'
+pattern: '[Aa][Pp][Pp][Rr][Oo][Vv]'
 target: last_message
 ---
