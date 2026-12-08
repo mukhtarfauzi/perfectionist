@@ -83,13 +83,9 @@ Fix what you find in place.
 
 ## 7. Hand off
 
-For a large change, set the proposal's status to `in-progress` and commit it with the plan. Then
-offer how to execute:
+For a large change, set the proposal's status to `in-progress` and commit it with the plan.
 
-1. **Subagent-driven** (recommended): a fresh subagent per task, a review after each.
-2. **Inline**: the tasks in this session, with checkpoints.
-
-Invoke the chosen skill, superpowers' `subagent-driven-development` or `executing-plans`, with the plan's path.
-Handing off to another plugin is temporary, until perfectionist's own build stage ships. If neither
-skill is available, execute the plan here task by task, running each task's tests and committing as
-written.
+Then invoke the `perfectionist-build` skill with the plan's path if the user asked for the work to
+go on past the plan, to building it; build chooses how to execute. Otherwise end your reply by
+naming `perfectionist-build` as the next step, with the plan's path, and stop. The user's scope wins
+over this workflow.

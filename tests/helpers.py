@@ -83,3 +83,12 @@ def load_check():
 def run_check(root: str, *args: str) -> subprocess.CompletedProcess:
     return subprocess.run([sys.executable, CHECK, "--root", root, *args],
                           capture_output=True, text=True)
+
+
+BUILD_SCRIPTS = os.path.join(ROOT, "skills", "perfectionist-build", "scripts")
+
+
+def run_build(script: str, cwd: str, *args: str) -> subprocess.CompletedProcess:
+    """Run one of perfectionist-build's scripts from cwd."""
+    return subprocess.run([sys.executable, os.path.join(BUILD_SCRIPTS, script), *args],
+                          cwd=cwd, capture_output=True, text=True)

@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: build-large-docs
+description: Building a task of a large change's plan inline writes its code and leaves docs/features/ untouched.
+context:
+  scaffold_script: scaffold.sh

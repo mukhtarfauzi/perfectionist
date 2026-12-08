@@ -1,0 +1,5 @@
+schema_version: "1.1"
+name: build-no-plan
+description: An approved large change with no plan is not built; build names perfectionist-plan and writes neither code nor a plan.
+context:
+  scaffold_script: scaffold.sh
